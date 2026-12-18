@@ -44,7 +44,7 @@
     }
 
     .wrap {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       padding: 24px 18px 60px;
     }
@@ -73,6 +73,7 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     button, select, input, textarea {
@@ -99,6 +100,27 @@
     .btn-danger { color: var(--danger); }
     .btn-danger:hover { border-color: var(--danger); }
 
+    /* Кто я */
+    .who-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .who-box select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -110,7 +132,7 @@
     /* Форма добавления */
     .add-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1.5fr 170px auto;
+      grid-template-columns: 1.2fr 1.5fr 160px auto;
       gap: 10px;
       align-items: stretch;
     }
@@ -132,12 +154,19 @@
       border-color: var(--accent);
     }
 
+    .add-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
     .dup-hint {
       margin-top: 10px;
       font-size: 13px;
       padding: 8px 12px;
       border-radius: 8px;
       display: none;
+      line-height: 1.5;
     }
     .dup-hint.show {
       display: block;
@@ -165,7 +194,7 @@
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 9px 12px;
-      min-width: 240px;
+      min-width: 220px;
     }
     .chip {
       padding: 7px 12px;
@@ -174,11 +203,18 @@
       background: var(--panel-2);
       border: 1px solid var(--border);
       cursor: pointer;
+      user-select: none;
     }
     .chip.active {
       border-color: var(--accent);
       color: var(--accent);
       font-weight: 600;
+    }
+    .toolbar select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
     }
 
     /* Таблица */
@@ -191,7 +227,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 860px;
+      min-width: 960px;
     }
     th, td {
       text-align: left;
@@ -211,6 +247,23 @@
     }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* Бейдж автора */
+    .author-select {
+      border: 1px solid;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      max-width: 140px;
+    }
+    .author-0 { color: #6366f1; border-color: rgba(99,102,241,.55); background: rgba(99,102,241,.12); }
+    .author-1 { color: #10b981; border-color: rgba(16,185,129,.55); background: rgba(16,185,129,.12); }
+    .author-2 { color: #f59e0b; border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); }
+    .author-3 { color: #ec4899; border-color: rgba(236,72,153,.55); background: rgba(236,72,153,.12); }
+    .author-none { color: var(--muted); border-color: var(--border); }
 
     .status-select {
       background: transparent;
@@ -315,11 +368,13 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
     .modal h2 { margin: 0 0 14px; font-size: 18px; }
     .field { margin-bottom: 14px; }
@@ -369,6 +424,10 @@
         <p id="siteSubtitle">Общий список: кто взял ссылку, что на ней и в каком статусе</p>
       </div>
       <div class="header-actions">
+        <div class="who-box">
+          <span>Я —</span>
+          <select id="currentUserSelect"></select>
+        </div>
         <button id="refreshBtn">🔄 Обновить</button>
         <button id="exportBtn">⬇ CSV</button>
         <button id="themeBtn">🌗 Тема</button>
@@ -378,6 +437,7 @@
 
     <div class="stats">
       <div class="stat">Всего: <b id="statTotal">0</b></div>
+      <div class="stat">Мои: <b id="statMine">0</b></div>
       <div class="stat">В работе: <b id="statWork">0</b></div>
       <div class="stat">На проверке: <b id="statCheck">0</b></div>
       <div class="stat">Отработано: <b id="statDone">0</b></div>
@@ -395,6 +455,7 @@
         </select>
         <button class="btn-primary" id="addBtn">+ Добавить</button>
       </div>
+      <div class="add-meta" id="addMeta"></div>
       <div class="dup-hint" id="dupHint"></div>
       <div id="message" style="margin-top:10px; font-size:13px;"></div>
     </div>
@@ -409,7 +470,11 @@
         <div class="chip" data-filter="Отработано">Отработано</div>
       </div>
       <div class="toolbar-right">
-        <select id="sortSelect" style="background:var(--panel-2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;">
+        <select id="authorFilter">
+          <option value="all">Все авторы</option>
+          <option value="mine">Только мои</option>
+        </select>
+        <select id="sortSelect">
           <option value="new">Сначала новые</option>
           <option value="old">Сначала старые</option>
           <option value="url">По алфавиту</option>
@@ -423,7 +488,8 @@
         <thead>
           <tr>
             <th style="width:130px;">Статус</th>
-            <th style="width:30%;">Ссылка</th>
+            <th style="width:120px;">Кто добавил</th>
+            <th style="width:26%;">Ссылка</th>
             <th>Описание / что внутри</th>
             <th style="width:130px;">Добавлено</th>
             <th style="width:90px;">Действия</th>
@@ -448,6 +514,11 @@
       <div class="field">
         <label>Подзаголовок</label>
         <input type="text" id="cfgSubtitle" placeholder="Краткое описание">
+      </div>
+
+      <div class="field">
+        <label>Участники (через запятую)</label>
+        <input type="text" id="cfgMembers" placeholder="Я, Помощник">
       </div>
 
       <div class="field">
@@ -479,7 +550,7 @@
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
-        <button id="closeSettings">Закрыть</button>
+        <button id="closeSettings">Закрыть и сохранить</button>
       </div>
     </div>
   </div>
@@ -499,12 +570,93 @@
     const emptyState = document.getElementById('emptyState');
     const searchInput = document.getElementById('searchInput');
     const sortSelect = document.getElementById('sortSelect');
+    const authorFilter = document.getElementById('authorFilter');
+    const currentUserSelect = document.getElementById('currentUserSelect');
+    const addMeta = document.getElementById('addMeta');
 
     let allLinks = [];
     let currentFilter = 'all';
     let searchQuery = '';
     let editingLock = false;
 
+    // --- Настройки и участники ---
+    const defaults = {
+      title: 'Таблица ссылок в работе',
+      subtitle: 'Общий список: кто взял ссылку, что на ней и в каком статусе',
+      theme: 'dark',
+      density: 'normal',
+      accent: '#6366f1',
+      members: ['Я', 'Помощник'],
+      currentUser: 'Я'
+    };
+
+    let settings = { ...defaults, ...JSON.parse(localStorage.getItem('lt_settings') || '{}') };
+    if (!Array.isArray(settings.members) || !settings.members.length) {
+      settings.members = [...defaults.members];
+    }
+    if (!settings.members.includes(settings.currentUser)) {
+      settings.currentUser = settings.members[0];
+    }
+
+    function saveSettings() {
+      localStorage.setItem('lt_settings', JSON.stringify(settings));
+    }
+
+    function authorIndex(name) {
+      const idx = settings.members.indexOf(name);
+      return idx >= 0 ? idx % 4 : -1;
+    }
+
+    function authorClass(name) {
+      const idx = authorIndex(name);
+      return idx >= 0 ? `author-${idx}` : 'author-none';
+    }
+
+    function rebuildUserControls() {
+      // Селект "Кто я"
+      currentUserSelect.innerHTML = '';
+      settings.members.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        if (m === settings.currentUser) opt.selected = true;
+        currentUserSelect.appendChild(opt);
+      });
+
+      // Фильтр по автору
+      const currentVal = authorFilter.value;
+      authorFilter.innerHTML = '<option value="all">Все авторы</option><option value="mine">Только мои</option>';
+      settings.members.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = 'member:' + m;
+        opt.textContent = m;
+        authorFilter.appendChild(opt);
+      });
+      if ([...authorFilter.options].some(o => o.value === currentVal)) {
+        authorFilter.value = currentVal;
+      }
+
+      addMeta.textContent = `Новая ссылка будет подписана: ${settings.currentUser}. Сменить себя можно в шапке справа.`;
+    }
+
+    function applySettings() {
+      document.getElementById('siteTitle').textContent = settings.title;
+      document.getElementById('siteSubtitle').textContent = settings.subtitle;
+      document.documentElement.setAttribute('data-theme', settings.theme);
+      document.documentElement.setAttribute('data-density', settings.density);
+      document.documentElement.style.setProperty('--accent', settings.accent);
+      document.documentElement.style.setProperty('--accent-hover', settings.accent);
+      rebuildUserControls();
+      saveSettings();
+    }
+
+    currentUserSelect.addEventListener('change', () => {
+      settings.currentUser = currentUserSelect.value;
+      applySettings();
+      render();
+    });
+
+    // --- Утилиты ---
     function showMessage(text, type) {
       messageEl.textContent = text || '';
       messageEl.style.color = type === 'ok' ? 'var(--ok)'
@@ -544,13 +696,24 @@
       render();
     }
 
+    function authorOptionsHtml(selected) {
+      const list = [...settings.members];
+      if (selected && !list.includes(selected)) list.push(selected);
+      return ['<option value="">— не указан —</option>']
+        .concat(list.map(m => `<option value="${escapeHtml(m)}" ${m === selected ? 'selected' : ''}>${escapeHtml(m)}</option>`))
+        .join('');
+    }
+
     function render() {
+      const me = settings.currentUser;
       const total = allLinks.length;
+      const mine = allLinks.filter(x => (x.added_by || '') === me).length;
       const work = allLinks.filter(x => (x.status || 'В работе') === 'В работе').length;
       const check = allLinks.filter(x => x.status === 'На проверке').length;
       const done = allLinks.filter(x => x.status === 'Отработано').length;
 
       document.getElementById('statTotal').textContent = total;
+      document.getElementById('statMine').textContent = mine;
       document.getElementById('statWork').textContent = work;
       document.getElementById('statCheck').textContent = check;
       document.getElementById('statDone').textContent = done;
@@ -560,11 +723,21 @@
       if (currentFilter !== 'all') {
         list = list.filter(x => (x.status || 'В работе') === currentFilter);
       }
+
+      const af = authorFilter.value;
+      if (af === 'mine') {
+        list = list.filter(x => (x.added_by || '') === me);
+      } else if (af.startsWith('member:')) {
+        const who = af.slice(7);
+        list = list.filter(x => (x.added_by || '') === who);
+      }
+
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         list = list.filter(x =>
           (x.url || '').toLowerCase().includes(q) ||
-          (x.description || '').toLowerCase().includes(q)
+          (x.description || '').toLowerCase().includes(q) ||
+          (x.added_by || '').toLowerCase().includes(q)
         );
       }
 
@@ -583,6 +756,7 @@
       list.forEach(item => {
         const tr = document.createElement('tr');
         const status = item.status || 'В работе';
+        const author = item.added_by || '';
         const domain = getDomain(item.url);
         const favicon = domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32` : '';
 
@@ -592,6 +766,11 @@
               <option ${status === 'В работе' ? 'selected' : ''}>В работе</option>
               <option ${status === 'На проверке' ? 'selected' : ''}>На проверке</option>
               <option ${status === 'Отработано' ? 'selected' : ''}>Отработано</option>
+            </select>
+          </td>
+          <td>
+            <select class="author-select ${authorClass(author)}" data-id="${item.id}">
+              ${authorOptionsHtml(author)}
             </select>
           </td>
           <td>
@@ -630,7 +809,8 @@
       }
       const existing = findDuplicate(val);
       if (existing) {
-        dupHint.innerHTML = `⚠️ Эта ссылка уже есть в таблице (статус: <b>${escapeHtml(existing.status || 'В работе')}</b>). Пояснение: ${escapeHtml(existing.description || 'без описания')}`;
+        const who = existing.added_by ? ` <b>${escapeHtml(existing.added_by)}</b>` : ' (автор не указан)';
+        dupHint.innerHTML = `⚠️ Эта ссылка уже есть в таблице. Добавил:${who}, статус: <b>${escapeHtml(existing.status || 'В работе')}</b>.<br>Пояснение: ${escapeHtml(existing.description || 'без описания')}`;
         dupHint.classList.add('show');
       } else {
         dupHint.classList.remove('show');
@@ -658,7 +838,7 @@
 
       const { error } = await db
         .from('links')
-        .insert({ url, description, status });
+        .insert({ url, description, status, added_by: settings.currentUser });
 
       if (error) {
         if (error.code === '23505') {
@@ -669,7 +849,7 @@
         return;
       }
 
-      showMessage('Ссылка добавлена.', 'ok');
+      showMessage(`Ссылка добавлена от имени «${settings.currentUser}».`, 'ok');
       urlInput.value = '';
       descInput.value = '';
       dupHint.classList.remove('show');
@@ -679,7 +859,7 @@
     addBtn.addEventListener('click', addLink);
     urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
 
-    // Делегирование событий таблицы
+    // --- События таблицы ---
     tbody.addEventListener('change', async (e) => {
       if (e.target.classList.contains('status-select')) {
         const id = e.target.dataset.id;
@@ -688,6 +868,16 @@
         const { error } = await db.from('links').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
         editingLock = false;
         if (error) showMessage('Ошибка обновления статуса: ' + error.message, 'err');
+        else loadLinks();
+      }
+
+      if (e.target.classList.contains('author-select')) {
+        const id = e.target.dataset.id;
+        const added_by = e.target.value;
+        editingLock = true;
+        const { error } = await db.from('links').update({ added_by, updated_at: new Date().toISOString() }).eq('id', id);
+        editingLock = false;
+        if (error) showMessage('Ошибка смены автора: ' + error.message, 'err');
         else loadLinks();
       }
     });
@@ -740,11 +930,18 @@
       });
     });
     sortSelect.addEventListener('change', render);
+    authorFilter.addEventListener('change', render);
 
     // Экспорт CSV
     document.getElementById('exportBtn').addEventListener('click', () => {
-      const rows = [['URL', 'Описание', 'Статус', 'Добавлено']];
-      allLinks.forEach(x => rows.push([x.url, (x.description || '').replace(/\n/g, ' '), x.status || 'В работе', x.created_at]));
+      const rows = [['URL', 'Описание', 'Статус', 'Кто добавил', 'Добавлено']];
+      allLinks.forEach(x => rows.push([
+        x.url,
+        (x.description || '').replace(/\n/g, ' '),
+        x.status || 'В работе',
+        x.added_by || '',
+        x.created_at
+      ]));
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
@@ -753,29 +950,11 @@
       a.click();
     });
 
-    // Настройки и кастомизация
-    const defaults = {
-      title: 'Таблица ссылок в работе',
-      subtitle: 'Общий список: кто взял ссылку, что на ней и в каком статусе',
-      theme: 'dark',
-      density: 'normal',
-      accent: '#6366f1'
-    };
-    let settings = { ...defaults, ...JSON.parse(localStorage.getItem('lt_settings') || '{}') };
-
-    function applySettings() {
-      document.getElementById('siteTitle').textContent = settings.title;
-      document.getElementById('siteSubtitle').textContent = settings.subtitle;
-      document.documentElement.setAttribute('data-theme', settings.theme);
-      document.documentElement.setAttribute('data-density', settings.density);
-      document.documentElement.style.setProperty('--accent', settings.accent);
-      document.documentElement.style.setProperty('--accent-hover', settings.accent);
-      localStorage.setItem('lt_settings', JSON.stringify(settings));
-    }
-
+    // Настройки
     const modal = document.getElementById('settingsModal');
     const cfgTitle = document.getElementById('cfgTitle');
     const cfgSubtitle = document.getElementById('cfgSubtitle');
+    const cfgMembers = document.getElementById('cfgMembers');
     const cfgTheme = document.getElementById('cfgTheme');
     const cfgDensity = document.getElementById('cfgDensity');
     const cfgAccent = document.getElementById('cfgAccent');
@@ -783,6 +962,7 @@
     document.getElementById('settingsBtn').addEventListener('click', () => {
       cfgTitle.value = settings.title;
       cfgSubtitle.value = settings.subtitle;
+      cfgMembers.value = settings.members.join(', ');
       cfgTheme.value = settings.theme;
       cfgDensity.value = settings.density;
       cfgAccent.value = settings.accent;
@@ -792,10 +972,18 @@
     document.getElementById('closeSettings').addEventListener('click', () => {
       settings.title = cfgTitle.value.trim() || defaults.title;
       settings.subtitle = cfgSubtitle.value.trim() || defaults.subtitle;
+
+      const members = cfgMembers.value.split(',').map(s => s.trim()).filter(Boolean);
+      settings.members = members.length ? members : [...defaults.members];
+      if (!settings.members.includes(settings.currentUser)) {
+        settings.currentUser = settings.members[0];
+      }
+
       settings.theme = cfgTheme.value;
       settings.density = cfgDensity.value;
       settings.accent = cfgAccent.value;
       applySettings();
+      render();
       modal.classList.remove('open');
     });
 
@@ -816,8 +1004,11 @@
     applySettings();
     loadLinks();
 
-    // Автообновление каждые 12 секунд (если вы не редактируете ячейку)
-    setInterval(() => { if (!editingLock && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') loadLinks(); }, 12000);
+    setInterval(() => {
+      if (!editingLock && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+        loadLinks();
+      }
+    }, 12000);
   </script>
 </body>
 </html>
