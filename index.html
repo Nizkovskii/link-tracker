@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Таблица ссылок</title>
+  <title>Таблица ссылок и картинки</title>
   <style>
     :root {
       --accent: #6366f1;
@@ -30,9 +30,7 @@
       --muted: #647084;
     }
 
-    [data-density="compact"] {
-      --row-pad: 7px;
-    }
+    [data-density="compact"] { --row-pad: 7px; }
 
     * { box-sizing: border-box; }
     body {
@@ -43,11 +41,7 @@
       transition: background .2s, color .2s;
     }
 
-    .wrap {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 24px 18px 60px;
-    }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 18px 60px; }
 
     header {
       display: flex;
@@ -55,31 +49,15 @@
       align-items: center;
       gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 24px;
-      letter-spacing: -0.02em;
-    }
-    .brand p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-    }
+    .brand h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 
-    .header-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    button, select, input, textarea {
-      font: inherit;
-      color: var(--text);
-    }
+    button, select, input, textarea { font: inherit; color: var(--text); }
 
     button {
       background: var(--panel-2);
@@ -90,15 +68,31 @@
       transition: .15s;
     }
     button:hover { border-color: var(--accent); }
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: 600;
-    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-danger { color: var(--danger); }
     .btn-danger:hover { border-color: var(--danger); }
+
+    /* Вкладки */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 9px;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
 
     /* Кто я */
     .who-box {
@@ -129,16 +123,14 @@
       margin-bottom: 16px;
     }
 
-    /* Форма добавления */
+    /* Форма добавления ссылки */
     .add-grid {
       display: grid;
       grid-template-columns: 1.2fr 1.5fr 160px auto;
       gap: 10px;
       align-items: stretch;
     }
-    @media (max-width: 900px) {
-      .add-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 900px) { .add-grid { grid-template-columns: 1fr; } }
 
     .add-grid input, .add-grid textarea, .add-grid select {
       width: 100%;
@@ -150,15 +142,9 @@
       resize: vertical;
     }
     .add-grid textarea { min-height: 44px; max-height: 140px; }
-    .add-grid input:focus, .add-grid textarea:focus, .add-grid select:focus {
-      border-color: var(--accent);
-    }
+    .add-grid input:focus, .add-grid textarea:focus, .add-grid select:focus { border-color: var(--accent); }
 
-    .add-meta {
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .add-meta { margin-top: 8px; font-size: 12px; color: var(--muted); }
 
     .dup-hint {
       margin-top: 10px;
@@ -176,19 +162,8 @@
     }
 
     /* Панель фильтров */
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .toolbar-left, .toolbar-right {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .toolbar-left, .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .search-input {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -205,11 +180,7 @@
       cursor: pointer;
       user-select: none;
     }
-    .chip.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
-    }
+    .chip.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
     .toolbar select {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -224,11 +195,7 @@
       border: 1px solid var(--border);
       background: var(--panel);
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 960px;
-    }
+    table { width: 100%; border-collapse: collapse; min-width: 960px; }
     th, td {
       text-align: left;
       padding: var(--row-pad);
@@ -248,7 +215,6 @@
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: rgba(255,255,255,0.02); }
 
-    /* Бейдж автора */
     .author-select {
       border: 1px solid;
       border-radius: 999px;
@@ -278,24 +244,9 @@
     .status-done { color: #10b981; border-color: rgba(16,185,129,.5); }
     .status-check { color: #3b82f6; border-color: rgba(59,130,246,.5); }
 
-    .link-cell {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      word-break: break-all;
-    }
-    .link-cell img.favicon {
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      margin-top: 2px;
-      flex-shrink: 0;
-    }
-    .link-cell a {
-      color: #7aa2ff;
-      text-decoration: none;
-      font-weight: 500;
-    }
+    .link-cell { display: flex; gap: 8px; align-items: flex-start; word-break: break-all; }
+    .link-cell img.favicon { width: 18px; height: 18px; border-radius: 4px; margin-top: 2px; flex-shrink: 0; }
+    .link-cell a { color: #7aa2ff; text-decoration: none; font-weight: 500; }
     .link-cell a:hover { text-decoration: underline; }
 
     .note-input {
@@ -308,36 +259,14 @@
       resize: vertical;
       line-height: 1.4;
     }
-    .note-input:hover, .note-input:focus {
-      background: var(--panel-2);
-      border-color: var(--border);
-      outline: none;
-    }
+    .note-input:hover, .note-input:focus { background: var(--panel-2); border-color: var(--border); outline: none; }
     .note-input:focus { border-color: var(--accent); }
 
-    .date-cell {
-      font-size: 12px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
+    .date-cell { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .actions-cell { display: flex; gap: 6px; white-space: nowrap; }
+    .icon-btn { padding: 6px 9px; font-size: 13px; border-radius: 7px; }
 
-    .actions-cell {
-      display: flex;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .icon-btn {
-      padding: 6px 9px;
-      font-size: 13px;
-      border-radius: 7px;
-    }
-
-    .stats {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
     .stat {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -348,10 +277,90 @@
     }
     .stat b { color: var(--text); font-size: 16px; margin-left: 6px; }
 
-    .empty {
-      padding: 40px 20px;
+    .empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+
+    /* Вкладка картинок */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
       text-align: center;
+      cursor: pointer;
+      background: var(--panel);
+      transition: .15s;
+      margin-bottom: 16px;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: rgba(99,102,241,.08); }
+    .dropzone h3 { margin: 0 0 8px; }
+    .dropzone p { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .img-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .img-toolbar-left, .img-toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .img-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .img-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .img-stage {
+      height: 200px;
+      background: repeating-conic-gradient(var(--panel-2) 0% 25%, var(--panel) 0% 50%) 50% / 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .img-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transition: transform .15s;
+      user-select: none;
+    }
+    .img-info {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
       color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    .img-name {
+      color: var(--text);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .img-controls {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+    }
+    .img-controls button {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
     }
 
     /* Модалка настроек */
@@ -378,12 +387,7 @@
     }
     .modal h2 { margin: 0 0 14px; font-size: 18px; }
     .field { margin-bottom: 14px; }
-    .field label {
-      display: block;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
     .field input[type="text"], .field select {
       width: 100%;
       background: var(--panel-2);
@@ -391,14 +395,9 @@
       border-radius: 9px;
       padding: 9px 11px;
     }
-    .color-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
+    .color-row { display: flex; gap: 8px; align-items: center; }
     .color-row input[type="color"] {
-      width: 44px;
-      height: 36px;
+      width: 44px; height: 36px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: transparent;
@@ -406,8 +405,7 @@
       padding: 2px;
     }
     .preset {
-      width: 26px;
-      height: 26px;
+      width: 26px; height: 26px;
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
@@ -424,103 +422,131 @@
         <p id="siteSubtitle">Общий список: кто взял ссылку, что на ней и в каком статусе</p>
       </div>
       <div class="header-actions">
-        <div class="who-box">
+        <div class="who-box" id="whoBox">
           <span>Я —</span>
           <select id="currentUserSelect"></select>
         </div>
         <button id="refreshBtn">🔄 Обновить</button>
-        <button id="exportBtn">⬇ CSV</button>
         <button id="themeBtn">🌗 Тема</button>
         <button id="settingsBtn">⚙ Настройки</button>
       </div>
     </header>
 
-    <div class="stats">
-      <div class="stat">Всего: <b id="statTotal">0</b></div>
-      <div class="stat">Мои: <b id="statMine">0</b></div>
-      <div class="stat">В работе: <b id="statWork">0</b></div>
-      <div class="stat">На проверке: <b id="statCheck">0</b></div>
-      <div class="stat">Отработано: <b id="statDone">0</b></div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="links">📋 Ссылки</button>
+      <button class="tab-btn" data-tab="images">🖼 Картинки</button>
     </div>
 
-    <!-- Форма добавления -->
-    <div class="card">
-      <div class="add-grid">
-        <input type="text" id="urlInput" placeholder="Ссылка (https://...)" autocomplete="off">
-        <textarea id="descInput" placeholder="Пояснение: что за сайт, что там находится, какие картинки..."></textarea>
-        <select id="statusInput">
-          <option value="В работе">В работе</option>
-          <option value="На проверке">На проверке</option>
-          <option value="Отработано">Отработано</option>
-        </select>
-        <button class="btn-primary" id="addBtn">+ Добавить</button>
+    <!-- ================= ВКЛАДКА ССЫЛКИ ================= -->
+    <div class="tab-pane active" id="tab-links">
+      <div class="stats">
+        <div class="stat">Всего: <b id="statTotal">0</b></div>
+        <div class="stat">Мои: <b id="statMine">0</b></div>
+        <div class="stat">В работе: <b id="statWork">0</b></div>
+        <div class="stat">На проверке: <b id="statCheck">0</b></div>
+        <div class="stat">Отработано: <b id="statDone">0</b></div>
       </div>
-      <div class="add-meta" id="addMeta"></div>
-      <div class="dup-hint" id="dupHint"></div>
-      <div id="message" style="margin-top:10px; font-size:13px;"></div>
+
+      <div class="card">
+        <div class="add-grid">
+          <input type="text" id="urlInput" placeholder="Ссылка (https://...)" autocomplete="off">
+          <textarea id="descInput" placeholder="Пояснение: что за сайт, что там находится, какие картинки..."></textarea>
+          <select id="statusInput">
+            <option value="В работе">В работе</option>
+            <option value="На проверке">На проверке</option>
+            <option value="Отработано">Отработано</option>
+          </select>
+          <button class="btn-primary" id="addBtn">+ Добавить</button>
+        </div>
+        <div class="add-meta" id="addMeta"></div>
+        <div class="dup-hint" id="dupHint"></div>
+        <div id="message" style="margin-top:10px; font-size:13px;"></div>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:12px;">
+        <div class="toolbar-left">
+          <input class="search-input" id="searchInput" placeholder="🔍 Поиск по ссылке или описанию...">
+          <div class="chip active" data-filter="all">Все</div>
+          <div class="chip" data-filter="В работе">В работе</div>
+          <div class="chip" data-filter="На проверке">На проверке</div>
+          <div class="chip" data-filter="Отработано">Отработано</div>
+        </div>
+        <div class="toolbar-right">
+          <select id="authorFilter">
+            <option value="all">Все авторы</option>
+            <option value="mine">Только мои</option>
+          </select>
+          <select id="sortSelect">
+            <option value="new">Сначала новые</option>
+            <option value="old">Сначала старые</option>
+            <option value="url">По алфавиту</option>
+          </select>
+          <button id="exportBtn">⬇ CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:130px;">Статус</th>
+              <th style="width:120px;">Кто добавил</th>
+              <th style="width:26%;">Ссылка</th>
+              <th>Описание / что внутри</th>
+              <th style="width:130px;">Добавлено</th>
+              <th style="width:90px;">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="emptyState" style="display:none;">Пока нет записей. Добавьте первую ссылку сверху.</div>
+      </div>
     </div>
 
-    <!-- Поиск и фильтры -->
-    <div class="toolbar" style="margin-bottom:12px;">
-      <div class="toolbar-left">
-        <input class="search-input" id="searchInput" placeholder="🔍 Поиск по ссылке или описанию...">
-        <div class="chip active" data-filter="all">Все</div>
-        <div class="chip" data-filter="В работе">В работе</div>
-        <div class="chip" data-filter="На проверке">На проверке</div>
-        <div class="chip" data-filter="Отработано">Отработано</div>
+    <!-- ================= ВКЛАДКА КАРТИНКИ ================= -->
+    <div class="tab-pane" id="tab-images">
+      <div class="dropzone" id="dropzone">
+        <h3>Перетащите картинки сюда или нажмите для выбора</h3>
+        <p>Можно выбрать сразу много файлов. Также работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b></p>
+        <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
       </div>
-      <div class="toolbar-right">
-        <select id="authorFilter">
-          <option value="all">Все авторы</option>
-          <option value="mine">Только мои</option>
-        </select>
-        <select id="sortSelect">
-          <option value="new">Сначала новые</option>
-          <option value="old">Сначала старые</option>
-          <option value="url">По алфавиту</option>
-        </select>
-      </div>
-    </div>
 
-    <!-- Таблица -->
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:130px;">Статус</th>
-            <th style="width:120px;">Кто добавил</th>
-            <th style="width:26%;">Ссылка</th>
-            <th>Описание / что внутри</th>
-            <th style="width:130px;">Добавлено</th>
-            <th style="width:90px;">Действия</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
-      <div class="empty" id="emptyState" style="display:none;">Пока нет записей. Добавьте первую ссылку сверху.</div>
+      <div class="img-toolbar">
+        <div class="img-toolbar-left">
+          <span id="imgCount" style="color:var(--muted);font-size:13px;">Картинок: 0</span>
+        </div>
+        <div class="img-toolbar-right">
+          <button id="flipAllHBtn">↔ Отзеркалить все</button>
+          <button id="flipAllVBtn">↕ Отразить по вертикали</button>
+          <button id="rotateAllBtn">↻ Повернуть все 90°</button>
+          <button id="resetAllImgBtn">↺ Сбросить всё</button>
+          <button class="btn-primary" id="downloadZipBtn">⬇ Скачать все (ZIP)</button>
+          <button class="btn-danger" id="clearAllImgBtn">✕ Очистить</button>
+        </div>
+      </div>
+
+      <div class="img-grid" id="imgGrid"></div>
+      <div class="empty" id="imgEmpty" style="display:block;">Картинок пока нет. Добавьте файлы или вставьте из буфера.</div>
     </div>
   </div>
 
   <!-- Модалка настроек -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
-      <h2>Настройки таблицы</h2>
+      <h2>Настройки</h2>
 
       <div class="field">
         <label>Название</label>
         <input type="text" id="cfgTitle" placeholder="Таблица ссылок">
       </div>
-
       <div class="field">
         <label>Подзаголовок</label>
         <input type="text" id="cfgSubtitle" placeholder="Краткое описание">
       </div>
-
       <div class="field">
         <label>Участники (через запятую)</label>
-        <input type="text" id="cfgMembers" placeholder="Я, Помощник">
+        <input type="text" id="cfgMembers" placeholder="Сережа, Маша">
       </div>
-
       <div class="field">
         <label>Тема</label>
         <select id="cfgTheme">
@@ -528,7 +554,6 @@
           <option value="light">Светлая</option>
         </select>
       </div>
-
       <div class="field">
         <label>Плотность строк</label>
         <select id="cfgDensity">
@@ -536,7 +561,6 @@
           <option value="compact">Компактная</option>
         </select>
       </div>
-
       <div class="field">
         <label>Акцентный цвет</label>
         <div class="color-row">
@@ -556,10 +580,23 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="config.js"></script>
   <script>
     const db = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
+    // ---------- Переключение вкладок ----------
+    let currentTab = 'links';
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + currentTab));
+        document.getElementById('whoBox').style.display = currentTab === 'links' ? 'flex' : 'none';
+      });
+    });
+
+    // ================= ЛОГИКА ССЫЛОК =================
     const urlInput = document.getElementById('urlInput');
     const descInput = document.getElementById('descInput');
     const statusInput = document.getElementById('statusInput');
@@ -579,41 +616,32 @@
     let searchQuery = '';
     let editingLock = false;
 
-    // --- Настройки и участники ---
     const defaults = {
       title: 'Таблица ссылок в работе',
       subtitle: 'Общий список: кто взял ссылку, что на ней и в каком статусе',
       theme: 'dark',
       density: 'normal',
       accent: '#6366f1',
-      members: ['Я', 'Помощник'],
-      currentUser: 'Я'
+      members: ['Сережа', 'Маша'],
+      currentUser: 'Сережа'
     };
 
     let settings = { ...defaults, ...JSON.parse(localStorage.getItem('lt_settings') || '{}') };
-    if (!Array.isArray(settings.members) || !settings.members.length) {
-      settings.members = [...defaults.members];
-    }
-    if (!settings.members.includes(settings.currentUser)) {
-      settings.currentUser = settings.members[0];
-    }
+    if (!Array.isArray(settings.members) || !settings.members.length) settings.members = [...defaults.members];
+    if (!settings.members.includes(settings.currentUser)) settings.currentUser = settings.members[0];
 
-    function saveSettings() {
-      localStorage.setItem('lt_settings', JSON.stringify(settings));
-    }
+    function saveSettings() { localStorage.setItem('lt_settings', JSON.stringify(settings)); }
 
     function authorIndex(name) {
       const idx = settings.members.indexOf(name);
       return idx >= 0 ? idx % 4 : -1;
     }
-
     function authorClass(name) {
       const idx = authorIndex(name);
       return idx >= 0 ? `author-${idx}` : 'author-none';
     }
 
     function rebuildUserControls() {
-      // Селект "Кто я"
       currentUserSelect.innerHTML = '';
       settings.members.forEach(m => {
         const opt = document.createElement('option');
@@ -623,7 +651,6 @@
         currentUserSelect.appendChild(opt);
       });
 
-      // Фильтр по автору
       const currentVal = authorFilter.value;
       authorFilter.innerHTML = '<option value="all">Все авторы</option><option value="mine">Только мои</option>';
       settings.members.forEach(m => {
@@ -632,9 +659,7 @@
         opt.textContent = m;
         authorFilter.appendChild(opt);
       });
-      if ([...authorFilter.options].some(o => o.value === currentVal)) {
-        authorFilter.value = currentVal;
-      }
+      if ([...authorFilter.options].some(o => o.value === currentVal)) authorFilter.value = currentVal;
 
       addMeta.textContent = `Новая ссылка будет подписана: ${settings.currentUser}. Сменить себя можно в шапке справа.`;
     }
@@ -656,7 +681,6 @@
       render();
     });
 
-    // --- Утилиты ---
     function showMessage(text, type) {
       messageEl.textContent = text || '';
       messageEl.style.color = type === 'ok' ? 'var(--ok)'
@@ -671,8 +695,7 @@
     }
 
     function getDomain(url) {
-      try { return new URL(url).hostname; }
-      catch { return ''; }
+      try { return new URL(url).hostname; } catch { return ''; }
     }
 
     function statusClass(status) {
@@ -682,16 +705,9 @@
     }
 
     async function loadLinks() {
-      if (editingLock) return;
-      const { data, error } = await db
-        .from('links')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        showMessage('Ошибка загрузки: ' + error.message, 'err');
-        return;
-      }
+      if (editingLock || currentTab !== 'links') return;
+      const { data, error } = await db.from('links').select('*').order('created_at', { ascending: false });
+      if (error) { showMessage('Ошибка загрузки: ' + error.message, 'err'); return; }
       allLinks = data || [];
       render();
     }
@@ -706,28 +722,18 @@
 
     function render() {
       const me = settings.currentUser;
-      const total = allLinks.length;
-      const mine = allLinks.filter(x => (x.added_by || '') === me).length;
-      const work = allLinks.filter(x => (x.status || 'В работе') === 'В работе').length;
-      const check = allLinks.filter(x => x.status === 'На проверке').length;
-      const done = allLinks.filter(x => x.status === 'Отработано').length;
-
-      document.getElementById('statTotal').textContent = total;
-      document.getElementById('statMine').textContent = mine;
-      document.getElementById('statWork').textContent = work;
-      document.getElementById('statCheck').textContent = check;
-      document.getElementById('statDone').textContent = done;
+      document.getElementById('statTotal').textContent = allLinks.length;
+      document.getElementById('statMine').textContent = allLinks.filter(x => (x.added_by || '') === me).length;
+      document.getElementById('statWork').textContent = allLinks.filter(x => (x.status || 'В работе') === 'В работе').length;
+      document.getElementById('statCheck').textContent = allLinks.filter(x => x.status === 'На проверке').length;
+      document.getElementById('statDone').textContent = allLinks.filter(x => x.status === 'Отработано').length;
 
       let list = [...allLinks];
-
-      if (currentFilter !== 'all') {
-        list = list.filter(x => (x.status || 'В работе') === currentFilter);
-      }
+      if (currentFilter !== 'all') list = list.filter(x => (x.status || 'В работе') === currentFilter);
 
       const af = authorFilter.value;
-      if (af === 'mine') {
-        list = list.filter(x => (x.added_by || '') === me);
-      } else if (af.startsWith('member:')) {
+      if (af === 'mine') list = list.filter(x => (x.added_by || '') === me);
+      else if (af.startsWith('member:')) {
         const who = af.slice(7);
         list = list.filter(x => (x.added_by || '') === who);
       }
@@ -747,10 +753,7 @@
       else list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
       tbody.innerHTML = '';
-      if (!list.length) {
-        emptyState.style.display = 'block';
-        return;
-      }
+      if (!list.length) { emptyState.style.display = 'block'; return; }
       emptyState.style.display = 'none';
 
       list.forEach(item => {
@@ -776,14 +779,10 @@
           <td>
             <div class="link-cell">
               ${favicon ? `<img class="favicon" src="${favicon}" alt="">` : ''}
-              <div>
-                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
-              </div>
+              <div><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a></div>
             </div>
           </td>
-          <td>
-            <textarea class="note-input" data-id="${item.id}" placeholder="Добавить пояснение...">${escapeHtml(item.description || '')}</textarea>
-          </td>
+          <td><textarea class="note-input" data-id="${item.id}" placeholder="Добавить пояснение...">${escapeHtml(item.description || '')}</textarea></td>
           <td class="date-cell">${new Date(item.created_at).toLocaleString()}</td>
           <td>
             <div class="actions-cell">
@@ -803,10 +802,7 @@
 
     function updateDupHint() {
       const val = urlInput.value.trim();
-      if (!val) {
-        dupHint.classList.remove('show');
-        return;
-      }
+      if (!val) { dupHint.classList.remove('show'); return; }
       const existing = findDuplicate(val);
       if (existing) {
         const who = existing.added_by ? ` <b>${escapeHtml(existing.added_by)}</b>` : ' (автор не указан)';
@@ -816,39 +812,23 @@
         dupHint.classList.remove('show');
       }
     }
-
     urlInput.addEventListener('input', updateDupHint);
 
     async function addLink() {
       const url = urlInput.value.trim();
       const description = descInput.value.trim();
       const status = statusInput.value;
-
-      if (!url) {
-        showMessage('Вставьте ссылку.', 'warn');
-        return;
-      }
+      if (!url) { showMessage('Вставьте ссылку.', 'warn'); return; }
 
       const existing = findDuplicate(url);
-      if (existing) {
-        showMessage('Эта ссылка уже в работе — добавление отменено.', 'warn');
-        updateDupHint();
-        return;
-      }
+      if (existing) { showMessage('Эта ссылка уже в работе — добавление отменено.', 'warn'); updateDupHint(); return; }
 
-      const { error } = await db
-        .from('links')
-        .insert({ url, description, status, added_by: settings.currentUser });
-
+      const { error } = await db.from('links').insert({ url, description, status, added_by: settings.currentUser });
       if (error) {
-        if (error.code === '23505') {
-          showMessage('Эта ссылка уже есть (поймано базой).', 'warn');
-        } else {
-          showMessage('Ошибка добавления: ' + error.message, 'err');
-        }
+        if (error.code === '23505') showMessage('Эта ссылка уже есть (поймано базой).', 'warn');
+        else showMessage('Ошибка добавления: ' + error.message, 'err');
         return;
       }
-
       showMessage(`Ссылка добавлена от имени «${settings.currentUser}».`, 'ok');
       urlInput.value = '';
       descInput.value = '';
@@ -859,7 +839,6 @@
     addBtn.addEventListener('click', addLink);
     urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
 
-    // --- События таблицы ---
     tbody.addEventListener('change', async (e) => {
       if (e.target.classList.contains('status-select')) {
         const id = e.target.dataset.id;
@@ -870,7 +849,6 @@
         if (error) showMessage('Ошибка обновления статуса: ' + error.message, 'err');
         else loadLinks();
       }
-
       if (e.target.classList.contains('author-select')) {
         const id = e.target.dataset.id;
         const added_by = e.target.value;
@@ -882,9 +860,7 @@
       }
     });
 
-    tbody.addEventListener('focusin', (e) => {
-      if (e.target.classList.contains('note-input')) editingLock = true;
-    });
+    tbody.addEventListener('focusin', (e) => { if (e.target.classList.contains('note-input')) editingLock = true; });
 
     tbody.addEventListener('focusout', async (e) => {
       if (e.target.classList.contains('note-input')) {
@@ -903,24 +879,15 @@
         if (!confirm('Удалить эту запись из таблицы?')) return;
         const { error } = await db.from('links').delete().eq('id', id);
         if (error) showMessage('Ошибка удаления: ' + error.message, 'err');
-        else {
-          showMessage('Запись удалена.', 'ok');
-          loadLinks();
-        }
+        else { showMessage('Запись удалена.', 'ok'); loadLinks(); }
       }
       if (e.target.classList.contains('copy-btn')) {
         const url = e.target.dataset.url;
-        navigator.clipboard.writeText(url).then(() => {
-          showMessage('Ссылка скопирована в буфер обмена.', 'ok');
-        });
+        navigator.clipboard.writeText(url).then(() => showMessage('Ссылка скопирована в буфер обмена.', 'ok'));
       }
     });
 
-    // Поиск и фильтры
-    searchInput.addEventListener('input', () => {
-      searchQuery = searchInput.value.trim();
-      render();
-    });
+    searchInput.addEventListener('input', () => { searchQuery = searchInput.value.trim(); render(); });
     document.querySelectorAll('.chip').forEach(chip => {
       chip.addEventListener('click', () => {
         document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -932,16 +899,9 @@
     sortSelect.addEventListener('change', render);
     authorFilter.addEventListener('change', render);
 
-    // Экспорт CSV
     document.getElementById('exportBtn').addEventListener('click', () => {
       const rows = [['URL', 'Описание', 'Статус', 'Кто добавил', 'Добавлено']];
-      allLinks.forEach(x => rows.push([
-        x.url,
-        (x.description || '').replace(/\n/g, ' '),
-        x.status || 'В работе',
-        x.added_by || '',
-        x.created_at
-      ]));
+      allLinks.forEach(x => rows.push([x.url, (x.description || '').replace(/\n/g, ' '), x.status || 'В работе', x.added_by || '', x.created_at]));
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
@@ -950,7 +910,238 @@
       a.click();
     });
 
-    // Настройки
+    // ================= ЛОГИКА КАРТИНОК =================
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const imgGrid = document.getElementById('imgGrid');
+    const imgEmpty = document.getElementById('imgEmpty');
+    const imgCount = document.getElementById('imgCount');
+
+    let images = []; // { id, name, type, img, url, flipX, flipY, rot }
+
+    function updateImgCount() {
+      imgCount.textContent = `Картинок: ${images.length}`;
+      imgEmpty.style.display = images.length ? 'none' : 'block';
+    }
+
+    function loadImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            resolve({
+              id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+              name: file.name || `image-${Date.now()}.png`,
+              type: file.type || 'image/png',
+              img,
+              url: reader.result,
+              flipX: false,
+              flipY: false,
+              rot: 0
+            });
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addFiles(files) {
+      const list = Array.from(files).filter(f => f.type.startsWith('image/'));
+      for (const f of list) {
+        try {
+          const item = await loadImageFile(f);
+          images.push(item);
+        } catch (e) { console.warn('Не удалось загрузить файл', f.name); }
+      }
+      renderImages();
+    }
+
+    function imgTransformStyle(item) {
+      return `transform: rotate(${item.rot}deg) scaleX(${item.flipX ? -1 : 1}) scaleY(${item.flipY ? -1 : 1});`;
+    }
+
+    function renderImages() {
+      updateImgCount();
+      imgGrid.innerHTML = '';
+      images.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'img-card';
+        card.innerHTML = `
+          <div class="img-stage">
+            <img src="${item.url}" style="${imgTransformStyle(item)}" alt="">
+          </div>
+          <div class="img-info">
+            <span class="img-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+            <span>${item.img.naturalWidth}×${item.img.naturalHeight}</span>
+          </div>
+          <div class="img-controls">
+            <button data-act="flipX" data-id="${item.id}" title="Отзеркалить по горизонтали">↔</button>
+            <button data-act="flipY" data-id="${item.id}" title="Отзеркалить по вертикали">↕</button>
+            <button data-act="rot" data-id="${item.id}" title="Повернуть на 90°">↻</button>
+            <button data-act="reset" data-id="${item.id}" title="Сбросить">↺</button>
+            <button data-act="download" data-id="${item.id}" title="Скачать">⬇</button>
+            <button class="btn-danger" data-act="remove" data-id="${item.id}" title="Удалить">✕</button>
+          </div>
+        `;
+        imgGrid.appendChild(card);
+      });
+    }
+
+    imgGrid.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      const item = images.find(x => x.id === id);
+      if (!item) return;
+
+      if (act === 'flipX') item.flipX = !item.flipX;
+      else if (act === 'flipY') item.flipY = !item.flipY;
+      else if (act === 'rot') item.rot = (item.rot + 90) % 360;
+      else if (act === 'reset') { item.flipX = false; item.flipY = false; item.rot = 0; }
+      else if (act === 'remove') { images = images.filter(x => x.id !== id); renderImages(); return; }
+      else if (act === 'download') { await downloadImageItem(item); return; }
+
+      renderImages();
+    });
+
+    // Загрузка через кнопку / клик по зоне
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      addFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    // Drag & Drop
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+    });
+
+    // Защита от случайного открытия файла в браузере, если промахнулись мимо зоны
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => e.preventDefault());
+
+    // Вставка из буфера (Ctrl+V / Cmd+V) на вкладке картинок
+    window.addEventListener('paste', (e) => {
+      if (currentTab !== 'images') return;
+      if (document.getElementById('settingsModal').classList.contains('open')) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      const files = [];
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) files.push(f);
+        }
+      }
+      if (files.length) {
+        e.preventDefault();
+        addFiles(files);
+      }
+    });
+
+    // Массовые операции
+    document.getElementById('flipAllHBtn').addEventListener('click', () => {
+      images.forEach(i => i.flipX = !i.flipX);
+      renderImages();
+    });
+    document.getElementById('flipAllVBtn').addEventListener('click', () => {
+      images.forEach(i => i.flipY = !i.flipY);
+      renderImages();
+    });
+    document.getElementById('rotateAllBtn').addEventListener('click', () => {
+      images.forEach(i => i.rot = (i.rot + 90) % 360);
+      renderImages();
+    });
+    document.getElementById('resetAllImgBtn').addEventListener('click', () => {
+      images.forEach(i => { i.flipX = false; i.flipY = false; i.rot = 0; });
+      renderImages();
+    });
+    document.getElementById('clearAllImgBtn').addEventListener('click', () => {
+      if (!images.length) return;
+      if (!confirm('Удалить все картинки из списка?')) return;
+      images = [];
+      renderImages();
+    });
+
+    function renderToBlob(item) {
+      return new Promise((resolve) => {
+        const w = item.img.naturalWidth;
+        const h = item.img.naturalHeight;
+        const swap = item.rot === 90 || item.rot === 270;
+        const canvas = document.createElement('canvas');
+        canvas.width = swap ? h : w;
+        canvas.height = swap ? w : h;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((item.rot * Math.PI) / 180);
+        ctx.scale(item.flipX ? -1 : 1, item.flipY ? -1 : 1);
+        ctx.drawImage(item.img, -w / 2, -h / 2, w, h);
+
+        const outType = (item.type === 'image/jpeg' || item.type === 'image/webp') ? item.type : 'image/png';
+        canvas.toBlob((blob) => resolve(blob), outType, 0.92);
+      });
+    }
+
+    function outExt(type) {
+      if (type === 'image/jpeg') return '.jpg';
+      if (type === 'image/webp') return '.webp';
+      return '.png';
+    }
+
+    async function downloadImageItem(item) {
+      const blob = await renderToBlob(item);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const base = item.name.replace(/\.[^.]+$/, '');
+      a.download = `${base}_edit${outExt(blob.type)}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    document.getElementById('downloadZipBtn').addEventListener('click', async () => {
+      if (!images.length) return;
+      if (typeof JSZip === 'undefined') { alert('Библиотека JSZip не загрузилась, попробуйте обновить страницу.'); return; }
+      const btn = document.getElementById('downloadZipBtn');
+      const oldText = btn.textContent;
+      btn.textContent = '⏳ Собираем ZIP...';
+      btn.disabled = true;
+
+      try {
+        const zip = new JSZip();
+        for (const item of images) {
+          const blob = await renderToBlob(item);
+          const base = item.name.replace(/\.[^.]+$/, '');
+          zip.file(`${base}_edit${outExt(blob.type)}`, blob);
+        }
+        const content = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(content);
+        a.download = `images_${Date.now()}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      } catch (err) {
+        alert('Ошибка сборки ZIP: ' + err.message);
+      } finally {
+        btn.textContent = oldText;
+        btn.disabled = false;
+      }
+    });
+
+    // ================= НАСТРОЙКИ =================
     const modal = document.getElementById('settingsModal');
     const cfgTitle = document.getElementById('cfgTitle');
     const cfgSubtitle = document.getElementById('cfgSubtitle');
@@ -972,13 +1163,9 @@
     document.getElementById('closeSettings').addEventListener('click', () => {
       settings.title = cfgTitle.value.trim() || defaults.title;
       settings.subtitle = cfgSubtitle.value.trim() || defaults.subtitle;
-
       const members = cfgMembers.value.split(',').map(s => s.trim()).filter(Boolean);
       settings.members = members.length ? members : [...defaults.members];
-      if (!settings.members.includes(settings.currentUser)) {
-        settings.currentUser = settings.members[0];
-      }
-
+      if (!settings.members.includes(settings.currentUser)) settings.currentUser = settings.members[0];
       settings.theme = cfgTheme.value;
       settings.density = cfgDensity.value;
       settings.accent = cfgAccent.value;
@@ -1003,9 +1190,13 @@
 
     applySettings();
     loadLinks();
+    updateImgCount();
 
     setInterval(() => {
-      if (!editingLock && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+      if (currentTab === 'links' && !editingLock &&
+          document.activeElement.tagName !== 'INPUT' &&
+          document.activeElement.tagName !== 'TEXTAREA' &&
+          document.activeElement.tagName !== 'SELECT') {
         loadLinks();
       }
     }, 12000);
