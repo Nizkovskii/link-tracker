@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ссылки в работе</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 16px; }
+    input[type="text"] { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 16px; font-size: 16px; cursor: pointer; }
+    #message { margin: 12px 0; min-height: 24px; font-weight: 500; }
+    .ok { color: #0a7a3e; }
+    .warn { color: #b45309; }
+    .err { color: #b91c1c; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 10px; border-bottom: 1px solid #eee; word-break: break-all; }
+    .meta { color: #666; font-size: 12px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Ссылки в работе</h1>
+  <p>Вставьте ссылку и нажмите «Добавить». Если она уже есть — сайт предупредит.</p>
+
+  <div class="row">
+    <input type="text" id="urlInput" placeholder="https://example.com/page" autocomplete="off">
+    <button id="addBtn">Добавить</button>
+  </div>
+
+  <div id="message"></div>
+  <ul id="list"></ul>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+    const db = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+
+    const input = document.getElementById('urlInput');
+    const btn = document.getElementById('addBtn');
+    const msg = document.getElementById('message');
+    const list = document.getElementById('list');
+
+    function showMessage(text, type) {
+      msg.textContent = text;
+      msg.className = type || '';
+    }
+
+    async function loadLinks() {
+      const { data, error } = await db
+        .from('links')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        showMessage('Ошибка загрузки: ' + error.message, 'err');
+        return;
+      }
+
+      list.innerHTML = '';
+      data.forEach(item => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div>${escapeHtml(item.url)}</div>
+          <div class="meta">Добавлено: ${new Date(item.created_at).toLocaleString()}</div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    async function addLink() {
+      const url = input.value.trim();
+      if (!url) {
+        showMessage('Введите ссылку.', 'warn');
+        return;
+      }
+
+      const { data: existing, error: checkError } = await db
+        .from('links')
+        .select('id')
+        .eq('url', url)
+        .maybeSingle();
+
+      if (checkError) {
+        showMessage('Ошибка проверки: ' + checkError.message, 'err');
+        return;
+      }
+
+      if (existing) {
+        showMessage('Эта ссылка уже в работе.', 'warn');
+        return;
+      }
+
+      const { error: insertError } = await db
+        .from('links')
+        .insert({ url });
+
+      if (insertError) {
+        if (insertError.code === '23505') {
+          showMessage('Эта ссылка уже в работе (поймано базой).', 'warn');
+        } else {
+          showMessage('Ошибка добавления: ' + insertError.message, 'err');
+        }
+        return;
+      }
+
+      showMessage('Ссылка добавлена.', 'ok');
+      input.value = '';
+      loadLinks();
+    }
+
+    btn.addEventListener('click', addLink);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addLink();
+    });
+
+    loadLinks();
+  </script>
+</body>
+</html>
