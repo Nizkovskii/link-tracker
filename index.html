@@ -1,51 +1,536 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ссылки в работе</title>
+  <title>Таблица ссылок</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 16px; }
-    .row { display: flex; gap: 8px; margin-bottom: 16px; }
-    input[type="text"] { flex: 1; padding: 10px; font-size: 16px; }
-    button { padding: 10px 16px; font-size: 16px; cursor: pointer; }
-    #message { margin: 12px 0; min-height: 24px; font-weight: 500; }
-    .ok { color: #0a7a3e; }
-    .warn { color: #b45309; }
-    .err { color: #b91c1c; }
-    ul { list-style: none; padding: 0; }
-    li { padding: 10px; border-bottom: 1px solid #eee; word-break: break-all; }
-    .meta { color: #666; font-size: 12px; margin-top: 4px; }
+    :root {
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f242d;
+      --border: #2b313c;
+      --text: #e6e9ef;
+      --muted: #8b93a1;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --ok: #10b981;
+      --radius: 12px;
+      --row-pad: 12px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-2: #f0f3f9;
+      --border: #dfe4ee;
+      --text: #1a1f2b;
+      --muted: #647084;
+    }
+
+    [data-density="compact"] {
+      --row-pad: 7px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background .2s, color .2s;
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      color: var(--text);
+    }
+
+    button {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: .15s;
+    }
+    button:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { color: var(--danger); }
+    .btn-danger:hover { border-color: var(--danger); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Форма добавления */
+    .add-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1.5fr 170px auto;
+      gap: 10px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .add-grid { grid-template-columns: 1fr; }
+    }
+
+    .add-grid input, .add-grid textarea, .add-grid select {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      outline: none;
+      resize: vertical;
+    }
+    .add-grid textarea { min-height: 44px; max-height: 140px; }
+    .add-grid input:focus, .add-grid textarea:focus, .add-grid select:focus {
+      border-color: var(--accent);
+    }
+
+    .dup-hint {
+      margin-top: 10px;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .dup-hint.show {
+      display: block;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--warn);
+    }
+
+    /* Панель фильтров */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-input {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      min-width: 240px;
+    }
+    .chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .chip.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Таблица */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+    }
+    th, td {
+      text-align: left;
+      padding: var(--row-pad);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--panel-2);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .status-select {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-work { color: #f59e0b; border-color: rgba(245,158,11,.5); }
+    .status-done { color: #10b981; border-color: rgba(16,185,129,.5); }
+    .status-check { color: #3b82f6; border-color: rgba(59,130,246,.5); }
+
+    .link-cell {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      word-break: break-all;
+    }
+    .link-cell img.favicon {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .link-cell a {
+      color: #7aa2ff;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .link-cell a:hover { text-decoration: underline; }
+
+    .note-input {
+      width: 100%;
+      min-height: 42px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 8px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .note-input:hover, .note-input:focus {
+      background: var(--panel-2);
+      border-color: var(--border);
+      outline: none;
+    }
+    .note-input:focus { border-color: var(--accent); }
+
+    .date-cell {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      padding: 6px 9px;
+      font-size: 13px;
+      border-radius: 7px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stat b { color: var(--text); font-size: 16px; margin-left: 6px; }
+
+    .empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Модалка настроек */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .modal h2 { margin: 0 0 14px; font-size: 18px; }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input[type="text"], .field select {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .color-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .color-row input[type="color"] {
+      width: 44px;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      padding: 2px;
+    }
+    .preset {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .preset:hover { transform: scale(1.1); }
   </style>
 </head>
 <body>
-  <h1>Ссылки в работе</h1>
-  <p>Вставьте ссылку и нажмите «Добавить». Если она уже есть — сайт предупредит.</p>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1 id="siteTitle">Таблица ссылок в работе</h1>
+        <p id="siteSubtitle">Общий список: кто взял ссылку, что на ней и в каком статусе</p>
+      </div>
+      <div class="header-actions">
+        <button id="refreshBtn">🔄 Обновить</button>
+        <button id="exportBtn">⬇ CSV</button>
+        <button id="themeBtn">🌗 Тема</button>
+        <button id="settingsBtn">⚙ Настройки</button>
+      </div>
+    </header>
 
-  <div class="row">
-    <input type="text" id="urlInput" placeholder="https://example.com/page" autocomplete="off">
-    <button id="addBtn">Добавить</button>
+    <div class="stats">
+      <div class="stat">Всего: <b id="statTotal">0</b></div>
+      <div class="stat">В работе: <b id="statWork">0</b></div>
+      <div class="stat">На проверке: <b id="statCheck">0</b></div>
+      <div class="stat">Отработано: <b id="statDone">0</b></div>
+    </div>
+
+    <!-- Форма добавления -->
+    <div class="card">
+      <div class="add-grid">
+        <input type="text" id="urlInput" placeholder="Ссылка (https://...)" autocomplete="off">
+        <textarea id="descInput" placeholder="Пояснение: что за сайт, что там находится, какие картинки..."></textarea>
+        <select id="statusInput">
+          <option value="В работе">В работе</option>
+          <option value="На проверке">На проверке</option>
+          <option value="Отработано">Отработано</option>
+        </select>
+        <button class="btn-primary" id="addBtn">+ Добавить</button>
+      </div>
+      <div class="dup-hint" id="dupHint"></div>
+      <div id="message" style="margin-top:10px; font-size:13px;"></div>
+    </div>
+
+    <!-- Поиск и фильтры -->
+    <div class="toolbar" style="margin-bottom:12px;">
+      <div class="toolbar-left">
+        <input class="search-input" id="searchInput" placeholder="🔍 Поиск по ссылке или описанию...">
+        <div class="chip active" data-filter="all">Все</div>
+        <div class="chip" data-filter="В работе">В работе</div>
+        <div class="chip" data-filter="На проверке">На проверке</div>
+        <div class="chip" data-filter="Отработано">Отработано</div>
+      </div>
+      <div class="toolbar-right">
+        <select id="sortSelect" style="background:var(--panel-2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;">
+          <option value="new">Сначала новые</option>
+          <option value="old">Сначала старые</option>
+          <option value="url">По алфавиту</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Таблица -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:130px;">Статус</th>
+            <th style="width:30%;">Ссылка</th>
+            <th>Описание / что внутри</th>
+            <th style="width:130px;">Добавлено</th>
+            <th style="width:90px;">Действия</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" style="display:none;">Пока нет записей. Добавьте первую ссылку сверху.</div>
+    </div>
   </div>
 
-  <div id="message"></div>
-  <ul id="list"></ul>
+  <!-- Модалка настроек -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>Настройки таблицы</h2>
+
+      <div class="field">
+        <label>Название</label>
+        <input type="text" id="cfgTitle" placeholder="Таблица ссылок">
+      </div>
+
+      <div class="field">
+        <label>Подзаголовок</label>
+        <input type="text" id="cfgSubtitle" placeholder="Краткое описание">
+      </div>
+
+      <div class="field">
+        <label>Тема</label>
+        <select id="cfgTheme">
+          <option value="dark">Тёмная</option>
+          <option value="light">Светлая</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Плотность строк</label>
+        <select id="cfgDensity">
+          <option value="normal">Комфортная</option>
+          <option value="compact">Компактная</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Акцентный цвет</label>
+        <div class="color-row">
+          <input type="color" id="cfgAccent" value="#6366f1">
+          <button class="preset" style="background:#6366f1" data-color="#6366f1"></button>
+          <button class="preset" style="background:#10b981" data-color="#10b981"></button>
+          <button class="preset" style="background:#f59e0b" data-color="#f59e0b"></button>
+          <button class="preset" style="background:#ec4899" data-color="#ec4899"></button>
+          <button class="preset" style="background:#3b82f6" data-color="#3b82f6"></button>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
+        <button id="closeSettings">Закрыть</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script>
     const db = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
-    const input = document.getElementById('urlInput');
-    const btn = document.getElementById('addBtn');
-    const msg = document.getElementById('message');
-    const list = document.getElementById('list');
+    const urlInput = document.getElementById('urlInput');
+    const descInput = document.getElementById('descInput');
+    const statusInput = document.getElementById('statusInput');
+    const addBtn = document.getElementById('addBtn');
+    const dupHint = document.getElementById('dupHint');
+    const messageEl = document.getElementById('message');
+    const tbody = document.getElementById('tbody');
+    const emptyState = document.getElementById('emptyState');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+
+    let allLinks = [];
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let editingLock = false;
 
     function showMessage(text, type) {
-      msg.textContent = text;
-      msg.className = type || '';
+      messageEl.textContent = text || '';
+      messageEl.style.color = type === 'ok' ? 'var(--ok)'
+        : type === 'err' ? 'var(--danger)'
+        : type === 'warn' ? 'var(--warn)' : 'var(--muted)';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function getDomain(url) {
+      try { return new URL(url).hostname; }
+      catch { return ''; }
+    }
+
+    function statusClass(status) {
+      if (status === 'Отработано') return 'status-done';
+      if (status === 'На проверке') return 'status-check';
+      return 'status-work';
     }
 
     async function loadLinks() {
+      if (editingLock) return;
       const { data, error } = await db
         .from('links')
         .select('*')
@@ -55,71 +540,284 @@
         showMessage('Ошибка загрузки: ' + error.message, 'err');
         return;
       }
+      allLinks = data || [];
+      render();
+    }
 
-      list.innerHTML = '';
-      data.forEach(item => {
-        const li = document.createElement('li');
-        li.innerHTML = `
-          <div>${escapeHtml(item.url)}</div>
-          <div class="meta">Добавлено: ${new Date(item.created_at).toLocaleString()}</div>
+    function render() {
+      const total = allLinks.length;
+      const work = allLinks.filter(x => (x.status || 'В работе') === 'В работе').length;
+      const check = allLinks.filter(x => x.status === 'На проверке').length;
+      const done = allLinks.filter(x => x.status === 'Отработано').length;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statWork').textContent = work;
+      document.getElementById('statCheck').textContent = check;
+      document.getElementById('statDone').textContent = done;
+
+      let list = [...allLinks];
+
+      if (currentFilter !== 'all') {
+        list = list.filter(x => (x.status || 'В работе') === currentFilter);
+      }
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        list = list.filter(x =>
+          (x.url || '').toLowerCase().includes(q) ||
+          (x.description || '').toLowerCase().includes(q)
+        );
+      }
+
+      const sort = sortSelect.value;
+      if (sort === 'old') list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      else if (sort === 'url') list.sort((a, b) => (a.url || '').localeCompare(b.url || ''));
+      else list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      tbody.innerHTML = '';
+      if (!list.length) {
+        emptyState.style.display = 'block';
+        return;
+      }
+      emptyState.style.display = 'none';
+
+      list.forEach(item => {
+        const tr = document.createElement('tr');
+        const status = item.status || 'В работе';
+        const domain = getDomain(item.url);
+        const favicon = domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32` : '';
+
+        tr.innerHTML = `
+          <td>
+            <select class="status-select ${statusClass(status)}" data-id="${item.id}">
+              <option ${status === 'В работе' ? 'selected' : ''}>В работе</option>
+              <option ${status === 'На проверке' ? 'selected' : ''}>На проверке</option>
+              <option ${status === 'Отработано' ? 'selected' : ''}>Отработано</option>
+            </select>
+          </td>
+          <td>
+            <div class="link-cell">
+              ${favicon ? `<img class="favicon" src="${favicon}" alt="">` : ''}
+              <div>
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+              </div>
+            </div>
+          </td>
+          <td>
+            <textarea class="note-input" data-id="${item.id}" placeholder="Добавить пояснение...">${escapeHtml(item.description || '')}</textarea>
+          </td>
+          <td class="date-cell">${new Date(item.created_at).toLocaleString()}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="icon-btn copy-btn" data-url="${escapeHtml(item.url)}" title="Скопировать ссылку">📋</button>
+              <button class="icon-btn btn-danger delete-btn" data-id="${item.id}" title="Удалить">✕</button>
+            </div>
+          </td>
         `;
-        list.appendChild(li);
+        tbody.appendChild(tr);
       });
     }
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
+    function findDuplicate(url) {
+      const clean = url.trim();
+      return allLinks.find(x => (x.url || '').trim() === clean);
     }
 
-    async function addLink() {
-      const url = input.value.trim();
-      if (!url) {
-        showMessage('Введите ссылку.', 'warn');
+    function updateDupHint() {
+      const val = urlInput.value.trim();
+      if (!val) {
+        dupHint.classList.remove('show');
         return;
       }
-
-      const { data: existing, error: checkError } = await db
-        .from('links')
-        .select('id')
-        .eq('url', url)
-        .maybeSingle();
-
-      if (checkError) {
-        showMessage('Ошибка проверки: ' + checkError.message, 'err');
-        return;
-      }
-
+      const existing = findDuplicate(val);
       if (existing) {
-        showMessage('Эта ссылка уже в работе.', 'warn');
+        dupHint.innerHTML = `⚠️ Эта ссылка уже есть в таблице (статус: <b>${escapeHtml(existing.status || 'В работе')}</b>). Пояснение: ${escapeHtml(existing.description || 'без описания')}`;
+        dupHint.classList.add('show');
+      } else {
+        dupHint.classList.remove('show');
+      }
+    }
+
+    urlInput.addEventListener('input', updateDupHint);
+
+    async function addLink() {
+      const url = urlInput.value.trim();
+      const description = descInput.value.trim();
+      const status = statusInput.value;
+
+      if (!url) {
+        showMessage('Вставьте ссылку.', 'warn');
         return;
       }
 
-      const { error: insertError } = await db
-        .from('links')
-        .insert({ url });
+      const existing = findDuplicate(url);
+      if (existing) {
+        showMessage('Эта ссылка уже в работе — добавление отменено.', 'warn');
+        updateDupHint();
+        return;
+      }
 
-      if (insertError) {
-        if (insertError.code === '23505') {
-          showMessage('Эта ссылка уже в работе (поймано базой).', 'warn');
+      const { error } = await db
+        .from('links')
+        .insert({ url, description, status });
+
+      if (error) {
+        if (error.code === '23505') {
+          showMessage('Эта ссылка уже есть (поймано базой).', 'warn');
         } else {
-          showMessage('Ошибка добавления: ' + insertError.message, 'err');
+          showMessage('Ошибка добавления: ' + error.message, 'err');
         }
         return;
       }
 
       showMessage('Ссылка добавлена.', 'ok');
-      input.value = '';
-      loadLinks();
+      urlInput.value = '';
+      descInput.value = '';
+      dupHint.classList.remove('show');
+      await loadLinks();
     }
 
-    btn.addEventListener('click', addLink);
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') addLink();
+    addBtn.addEventListener('click', addLink);
+    urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
+
+    // Делегирование событий таблицы
+    tbody.addEventListener('change', async (e) => {
+      if (e.target.classList.contains('status-select')) {
+        const id = e.target.dataset.id;
+        const status = e.target.value;
+        editingLock = true;
+        const { error } = await db.from('links').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+        editingLock = false;
+        if (error) showMessage('Ошибка обновления статуса: ' + error.message, 'err');
+        else loadLinks();
+      }
     });
 
+    tbody.addEventListener('focusin', (e) => {
+      if (e.target.classList.contains('note-input')) editingLock = true;
+    });
+
+    tbody.addEventListener('focusout', async (e) => {
+      if (e.target.classList.contains('note-input')) {
+        const id = e.target.dataset.id;
+        const description = e.target.value;
+        editingLock = false;
+        const { error } = await db.from('links').update({ description, updated_at: new Date().toISOString() }).eq('id', id);
+        if (error) showMessage('Ошибка сохранения описания: ' + error.message, 'err');
+        else loadLinks();
+      }
+    });
+
+    tbody.addEventListener('click', async (e) => {
+      if (e.target.classList.contains('delete-btn')) {
+        const id = e.target.dataset.id;
+        if (!confirm('Удалить эту запись из таблицы?')) return;
+        const { error } = await db.from('links').delete().eq('id', id);
+        if (error) showMessage('Ошибка удаления: ' + error.message, 'err');
+        else {
+          showMessage('Запись удалена.', 'ok');
+          loadLinks();
+        }
+      }
+      if (e.target.classList.contains('copy-btn')) {
+        const url = e.target.dataset.url;
+        navigator.clipboard.writeText(url).then(() => {
+          showMessage('Ссылка скопирована в буфер обмена.', 'ok');
+        });
+      }
+    });
+
+    // Поиск и фильтры
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value.trim();
+      render();
+    });
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        currentFilter = chip.dataset.filter;
+        render();
+      });
+    });
+    sortSelect.addEventListener('change', render);
+
+    // Экспорт CSV
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const rows = [['URL', 'Описание', 'Статус', 'Добавлено']];
+      allLinks.forEach(x => rows.push([x.url, (x.description || '').replace(/\n/g, ' '), x.status || 'В работе', x.created_at]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'links.csv';
+      a.click();
+    });
+
+    // Настройки и кастомизация
+    const defaults = {
+      title: 'Таблица ссылок в работе',
+      subtitle: 'Общий список: кто взял ссылку, что на ней и в каком статусе',
+      theme: 'dark',
+      density: 'normal',
+      accent: '#6366f1'
+    };
+    let settings = { ...defaults, ...JSON.parse(localStorage.getItem('lt_settings') || '{}') };
+
+    function applySettings() {
+      document.getElementById('siteTitle').textContent = settings.title;
+      document.getElementById('siteSubtitle').textContent = settings.subtitle;
+      document.documentElement.setAttribute('data-theme', settings.theme);
+      document.documentElement.setAttribute('data-density', settings.density);
+      document.documentElement.style.setProperty('--accent', settings.accent);
+      document.documentElement.style.setProperty('--accent-hover', settings.accent);
+      localStorage.setItem('lt_settings', JSON.stringify(settings));
+    }
+
+    const modal = document.getElementById('settingsModal');
+    const cfgTitle = document.getElementById('cfgTitle');
+    const cfgSubtitle = document.getElementById('cfgSubtitle');
+    const cfgTheme = document.getElementById('cfgTheme');
+    const cfgDensity = document.getElementById('cfgDensity');
+    const cfgAccent = document.getElementById('cfgAccent');
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      cfgTitle.value = settings.title;
+      cfgSubtitle.value = settings.subtitle;
+      cfgTheme.value = settings.theme;
+      cfgDensity.value = settings.density;
+      cfgAccent.value = settings.accent;
+      modal.classList.add('open');
+    });
+
+    document.getElementById('closeSettings').addEventListener('click', () => {
+      settings.title = cfgTitle.value.trim() || defaults.title;
+      settings.subtitle = cfgSubtitle.value.trim() || defaults.subtitle;
+      settings.theme = cfgTheme.value;
+      settings.density = cfgDensity.value;
+      settings.accent = cfgAccent.value;
+      applySettings();
+      modal.classList.remove('open');
+    });
+
+    document.querySelectorAll('.preset').forEach(p => {
+      p.addEventListener('click', () => { cfgAccent.value = p.dataset.color; });
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+      applySettings();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      loadLinks();
+      showMessage('Список обновлён.', 'ok');
+    });
+
+    applySettings();
     loadLinks();
+
+    // Автообновление каждые 12 секунд (если вы не редактируете ячейку)
+    setInterval(() => { if (!editingLock && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') loadLinks(); }, 12000);
   </script>
 </body>
 </html>
