@@ -503,32 +503,22 @@
       </div>
     </div>
 
-    <!-- ================= ВКЛАДКА КАРТИНКИ ================= -->
-    <div class="tab-pane" id="tab-images">
-      <div class="dropzone" id="dropzone">
-        <h3>Перетащите картинки сюда или нажмите для выбора</h3>
-        <p>Можно выбрать сразу много файлов. Также работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b></p>
-        <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
-      </div>
+<!-- ================= ВКЛАДКА КАРТИНКИ ================= -->
+<div class="tab-pane" id="tab-images">
+  <div class="dropzone" id="searchDropzone">
+    <h3 id="searchStatus">Перетащите фото сюда, выберите файл или нажмите Ctrl+V</h3>
+    <p>Фото временно загрузится в облако, после чего откроются кнопки поиска в Яндексе и Google</p>
+    <input type="file" id="searchFileInput" accept="image/*" style="display:none;">
+  </div>
 
-      <div class="img-toolbar">
-        <div class="img-toolbar-left">
-          <span id="imgCount" style="color:var(--muted);font-size:13px;">Картинок: 0</span>
-        </div>
-        <div class="img-toolbar-right">
-          <button id="flipAllHBtn">↔ Отзеркалить все</button>
-          <button id="flipAllVBtn">↕ Отразить по вертикали</button>
-          <button id="rotateAllBtn">↻ Повернуть все 90°</button>
-          <button id="resetAllImgBtn">↺ Сбросить всё</button>
-          <button class="btn-primary" id="downloadZipBtn">⬇ Скачать все (ZIP)</button>
-          <button class="btn-danger" id="clearAllImgBtn">✕ Очистить</button>
-        </div>
-      </div>
-
-      <div class="img-grid" id="imgGrid"></div>
-      <div class="empty" id="imgEmpty" style="display:block;">Картинок пока нет. Добавьте файлы или вставьте из буфера.</div>
+  <div class="card" id="searchResultCard" style="display:none; text-align:center;">
+    <img id="searchPreviewImg" src="" alt="Предпросмотр" style="max-width:100%; max-height:320px; border-radius:10px; border:1px solid var(--border); margin-bottom:16px;">
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <a id="yandexSearchBtn" href="#" target="_blank" rel="noopener" style="padding:11px 22px; background:#fc3f1d; color:#fff; text-decoration:none; border-radius:9px; font-weight:600;">🔍 Найти в Яндексе</a>
+      <a id="googleSearchBtn" href="#" target="_blank" rel="noopener" style="padding:11px 22px; background:#4285f4; color:#fff; text-decoration:none; border-radius:9px; font-weight:600;">🔍 Найти в Google</a>
     </div>
   </div>
+</div>
 
   <!-- Модалка настроек -->
   <div class="modal-backdrop" id="settingsModal">
@@ -910,236 +900,85 @@
       a.click();
     });
 
-    // ================= ЛОГИКА КАРТИНОК =================
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const imgGrid = document.getElementById('imgGrid');
-    const imgEmpty = document.getElementById('imgEmpty');
-    const imgCount = document.getElementById('imgCount');
+  // ================= ЛОГИКА ПОИСКА ПО КАРТИНКЕ =================
+const searchDropzone = document.getElementById('searchDropzone');
+const searchFileInput = document.getElementById('searchFileInput');
+const searchStatus = document.getElementById('searchStatus');
+const searchResultCard = document.getElementById('searchResultCard');
+const searchPreviewImg = document.getElementById('searchPreviewImg');
+const yandexSearchBtn = document.getElementById('yandexSearchBtn');
+const googleSearchBtn = document.getElementById('googleSearchBtn');
 
-    let images = []; // { id, name, type, img, url, flipX, flipY, rot }
+searchDropzone.addEventListener('click', () => searchFileInput.click());
 
-    function updateImgCount() {
-      imgCount.textContent = `Картинок: ${images.length}`;
-      imgEmpty.style.display = images.length ? 'none' : 'block';
+searchFileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) uploadAndPrepareSearch(e.target.files[0]);
+});
+
+searchDropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  searchDropzone.classList.add('dragover');
+});
+
+searchDropzone.addEventListener('dragleave', () => {
+  searchDropzone.classList.remove('dragover');
+});
+
+searchDropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  searchDropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) uploadAndPrepareSearch(e.dataTransfer.files[0]);
+});
+
+// Вставка через Ctrl+V работает, только когда открыта вкладка "Картинки"
+window.addEventListener('paste', (e) => {
+  if (currentTab !== 'images') return;
+  const items = e.clipboardData?.items || [];
+  for (let item of items) {
+    if (item.type.indexOf('image') !== -1) {
+      uploadAndPrepareSearch(item.getAsFile());
+      break;
     }
+  }
+});
 
-    function loadImageFile(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            resolve({
-              id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
-              name: file.name || `image-${Date.now()}.png`,
-              type: file.type || 'image/png',
-              img,
-              url: reader.result,
-              flipX: false,
-              flipY: false,
-              rot: 0
-            });
-          };
-          img.onerror = reject;
-          img.src = reader.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
+async function uploadAndPrepareSearch(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    alert('Пожалуйста, выберите файл изображения.');
+    return;
+  }
 
-    async function addFiles(files) {
-      const list = Array.from(files).filter(f => f.type.startsWith('image/'));
-      for (const f of list) {
-        try {
-          const item = await loadImageFile(f);
-          images.push(item);
-        } catch (e) { console.warn('Не удалось загрузить файл', f.name); }
-      }
-      renderImages();
-    }
+  searchStatus.textContent = '⏳ Загрузка фото в облако...';
+  searchResultCard.style.display = 'none';
 
-    function imgTransformStyle(item) {
-      return `transform: rotate(${item.rot}deg) scaleX(${item.flipX ? -1 : 1}) scaleY(${item.flipY ? -1 : 1});`;
-    }
+  const ext = (file.name.split('.').pop() || 'png').replace(/[^a-z0-9]/gi, '');
+  const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-    function renderImages() {
-      updateImgCount();
-      imgGrid.innerHTML = '';
-      images.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'img-card';
-        card.innerHTML = `
-          <div class="img-stage">
-            <img src="${item.url}" style="${imgTransformStyle(item)}" alt="">
-          </div>
-          <div class="img-info">
-            <span class="img-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
-            <span>${item.img.naturalWidth}×${item.img.naturalHeight}</span>
-          </div>
-          <div class="img-controls">
-            <button data-act="flipX" data-id="${item.id}" title="Отзеркалить по горизонтали">↔</button>
-            <button data-act="flipY" data-id="${item.id}" title="Отзеркалить по вертикали">↕</button>
-            <button data-act="rot" data-id="${item.id}" title="Повернуть на 90°">↻</button>
-            <button data-act="reset" data-id="${item.id}" title="Сбросить">↺</button>
-            <button data-act="download" data-id="${item.id}" title="Скачать">⬇</button>
-            <button class="btn-danger" data-act="remove" data-id="${item.id}" title="Удалить">✕</button>
-          </div>
-        `;
-        imgGrid.appendChild(card);
-      });
-    }
+  // Используем переменную db, которая уже создана в начале вашего скрипта
+  const { error } = await db.storage
+    .from('search-images')
+    .upload(fileName, file);
 
-    imgGrid.addEventListener('click', async (e) => {
-      const btn = e.target.closest('button');
-      if (!btn) return;
-      const id = btn.dataset.id;
-      const act = btn.dataset.act;
-      const item = images.find(x => x.id === id);
-      if (!item) return;
+  if (error) {
+    console.error(error);
+    searchStatus.textContent = '❌ Ошибка загрузки: ' + error.message;
+    return;
+  }
 
-      if (act === 'flipX') item.flipX = !item.flipX;
-      else if (act === 'flipY') item.flipY = !item.flipY;
-      else if (act === 'rot') item.rot = (item.rot + 90) % 360;
-      else if (act === 'reset') { item.flipX = false; item.flipY = false; item.rot = 0; }
-      else if (act === 'remove') { images = images.filter(x => x.id !== id); renderImages(); return; }
-      else if (act === 'download') { await downloadImageItem(item); return; }
+  const { data: urlData } = db.storage
+    .from('search-images')
+    .getPublicUrl(fileName);
 
-      renderImages();
-    });
+  const publicUrl = urlData.publicUrl;
+  const encodedUrl = encodeURIComponent(publicUrl);
 
-    // Загрузка через кнопку / клик по зоне
-    dropzone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      addFiles(e.target.files);
-      fileInput.value = '';
-    });
+  yandexSearchBtn.href = `https://yandex.ru{encodedUrl}`;
+  googleSearchBtn.href = `https://google.com{encodedUrl}`;
 
-    // Drag & Drop
-    ['dragenter', 'dragover'].forEach(ev => {
-      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    });
-    ['dragleave', 'drop'].forEach(ev => {
-      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); });
-    });
-    dropzone.addEventListener('drop', (e) => {
-      if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
-    });
-
-    // Защита от случайного открытия файла в браузере, если промахнулись мимо зоны
-    window.addEventListener('dragover', e => e.preventDefault());
-    window.addEventListener('drop', e => e.preventDefault());
-
-    // Вставка из буфера (Ctrl+V / Cmd+V) на вкладке картинок
-    window.addEventListener('paste', (e) => {
-      if (currentTab !== 'images') return;
-      if (document.getElementById('settingsModal').classList.contains('open')) return;
-      const tag = (document.activeElement && document.activeElement.tagName) || '';
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-
-      const items = e.clipboardData && e.clipboardData.items;
-      if (!items) return;
-      const files = [];
-      for (const it of items) {
-        if (it.type && it.type.startsWith('image/')) {
-          const f = it.getAsFile();
-          if (f) files.push(f);
-        }
-      }
-      if (files.length) {
-        e.preventDefault();
-        addFiles(files);
-      }
-    });
-
-    // Массовые операции
-    document.getElementById('flipAllHBtn').addEventListener('click', () => {
-      images.forEach(i => i.flipX = !i.flipX);
-      renderImages();
-    });
-    document.getElementById('flipAllVBtn').addEventListener('click', () => {
-      images.forEach(i => i.flipY = !i.flipY);
-      renderImages();
-    });
-    document.getElementById('rotateAllBtn').addEventListener('click', () => {
-      images.forEach(i => i.rot = (i.rot + 90) % 360);
-      renderImages();
-    });
-    document.getElementById('resetAllImgBtn').addEventListener('click', () => {
-      images.forEach(i => { i.flipX = false; i.flipY = false; i.rot = 0; });
-      renderImages();
-    });
-    document.getElementById('clearAllImgBtn').addEventListener('click', () => {
-      if (!images.length) return;
-      if (!confirm('Удалить все картинки из списка?')) return;
-      images = [];
-      renderImages();
-    });
-
-    function renderToBlob(item) {
-      return new Promise((resolve) => {
-        const w = item.img.naturalWidth;
-        const h = item.img.naturalHeight;
-        const swap = item.rot === 90 || item.rot === 270;
-        const canvas = document.createElement('canvas');
-        canvas.width = swap ? h : w;
-        canvas.height = swap ? w : h;
-        const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate((item.rot * Math.PI) / 180);
-        ctx.scale(item.flipX ? -1 : 1, item.flipY ? -1 : 1);
-        ctx.drawImage(item.img, -w / 2, -h / 2, w, h);
-
-        const outType = (item.type === 'image/jpeg' || item.type === 'image/webp') ? item.type : 'image/png';
-        canvas.toBlob((blob) => resolve(blob), outType, 0.92);
-      });
-    }
-
-    function outExt(type) {
-      if (type === 'image/jpeg') return '.jpg';
-      if (type === 'image/webp') return '.webp';
-      return '.png';
-    }
-
-    async function downloadImageItem(item) {
-      const blob = await renderToBlob(item);
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      const base = item.name.replace(/\.[^.]+$/, '');
-      a.download = `${base}_edit${outExt(blob.type)}`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }
-
-    document.getElementById('downloadZipBtn').addEventListener('click', async () => {
-      if (!images.length) return;
-      if (typeof JSZip === 'undefined') { alert('Библиотека JSZip не загрузилась, попробуйте обновить страницу.'); return; }
-      const btn = document.getElementById('downloadZipBtn');
-      const oldText = btn.textContent;
-      btn.textContent = '⏳ Собираем ZIP...';
-      btn.disabled = true;
-
-      try {
-        const zip = new JSZip();
-        for (const item of images) {
-          const blob = await renderToBlob(item);
-          const base = item.name.replace(/\.[^.]+$/, '');
-          zip.file(`${base}_edit${outExt(blob.type)}`, blob);
-        }
-        const content = await zip.generateAsync({ type: 'blob' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(content);
-        a.download = `images_${Date.now()}.zip`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-      } catch (err) {
-        alert('Ошибка сборки ZIP: ' + err.message);
-      } finally {
-        btn.textContent = oldText;
-        btn.disabled = false;
-      }
-    });
+  searchPreviewImg.src = publicUrl;
+  searchStatus.textContent = '✅ Готово! Нажмите на нужный поисковик ниже или загрузите новое фото:';
+  searchResultCard.style.display = 'block';
+}
 
     // ================= НАСТРОЙКИ =================
     const modal = document.getElementById('settingsModal');
