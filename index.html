@@ -73,7 +73,6 @@
     .btn-danger { color: var(--danger); }
     .btn-danger:hover { border-color: var(--danger); }
 
-    /* Вкладки */
     .tabs {
       display: flex;
       gap: 8px;
@@ -81,20 +80,11 @@
       border-bottom: 1px solid var(--border);
       padding-bottom: 10px;
     }
-    .tab-btn {
-      font-weight: 600;
-      padding: 9px 16px;
-      border-radius: 9px;
-    }
-    .tab-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
+    .tab-btn { font-weight: 600; padding: 9px 16px; border-radius: 9px; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
-    /* Кто я */
     .who-box {
       display: flex;
       align-items: center;
@@ -123,7 +113,6 @@
       margin-bottom: 16px;
     }
 
-    /* Форма добавления ссылки */
     .add-grid {
       display: grid;
       grid-template-columns: 1.2fr 1.5fr 160px auto;
@@ -161,7 +150,6 @@
       color: var(--warn);
     }
 
-    /* Панель фильтров */
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .toolbar-left, .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .search-input {
@@ -188,7 +176,6 @@
       padding: 9px 12px;
     }
 
-    /* Таблица */
     .table-wrap {
       overflow-x: auto;
       border-radius: var(--radius);
@@ -279,7 +266,6 @@
 
     .empty { padding: 40px 20px; text-align: center; color: var(--muted); }
 
-    /* Вкладка картинок */
     .dropzone {
       border: 2px dashed var(--border);
       border-radius: var(--radius);
@@ -360,6 +346,11 @@
       border: 1px solid rgba(245,158,11,.65);
       color: #f59e0b;
     }
+    .badge-db {
+      background: rgba(99,102,241,.18);
+      border: 1px solid rgba(99,102,241,.55);
+      color: #818cf8;
+    }
     .dup-box {
       padding: 10px 12px;
       background: rgba(245,158,11,.12);
@@ -405,7 +396,6 @@
       white-space: nowrap;
     }
 
-    /* Модалка настроек */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -479,7 +469,6 @@
       <button class="tab-btn" data-tab="images">🖼 Проверка картинок</button>
     </div>
 
-    <!-- ================= ВКЛАДКА ССЫЛКИ ================= -->
     <div class="tab-pane active" id="tab-links">
       <div class="stats">
         <div class="stat">Всего: <b id="statTotal">0</b></div>
@@ -545,11 +534,10 @@
       </div>
     </div>
 
-    <!-- ================= ВКЛАДКА ПРОВЕРКИ КАРТИНОК ================= -->
     <div class="tab-pane" id="tab-images">
       <div class="dropzone" id="dropzone">
         <h3>Перетащите картинки сюда или нажмите для выбора</h3>
-        <p>Можно выбрать сразу много файлов. Также работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b>. Дубликаты проверяются автоматически по базе.</p>
+        <p>Можно выбрать сразу много файлов. Также работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b>. История хранится в базе в виде миниатюр и отпечатков.</p>
         <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
       </div>
 
@@ -567,11 +555,9 @@
     </div>
   </div>
 
-  <!-- Модалка настроек -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <h2>Настройки</h2>
-
       <div class="field">
         <label>Название</label>
         <input type="text" id="cfgTitle" placeholder="Таблица ссылок">
@@ -609,7 +595,6 @@
           <button class="preset" style="background:#3b82f6" data-color="#3b82f6"></button>
         </div>
       </div>
-
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
         <button id="closeSettings">Закрыть и сохранить</button>
       </div>
@@ -621,7 +606,6 @@
   <script>
     const db = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
-    // ---------- Переключение вкладок ----------
     let currentTab = 'links';
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -632,7 +616,7 @@
       });
     });
 
-    // ================= ЛОГИКА ССЫЛОК =================
+    // ================= ССЫЛКИ =================
     const urlInput = document.getElementById('urlInput');
     const descInput = document.getElementById('descInput');
     const statusInput = document.getElementById('statusInput');
@@ -946,7 +930,7 @@
       a.click();
     });
 
-    // ================= ЛОГИКА ПРОВЕРКИ КАРТИНОК =================
+    // ================= КАРТИНКИ (с сохранением истории в базе) =================
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const imgGrid = document.getElementById('imgGrid');
@@ -960,7 +944,6 @@
     let dbImageHashes = [];
     let imgHashesLoaded = false;
 
-    // ----- Перцептивный хэш dHash (64-bit) -----
     function computeDHash(img) {
       const w = 9, h = 8;
       const canvas = document.createElement('canvas');
@@ -1007,7 +990,8 @@
       return dist;
     }
 
-    function makeThumb(img, size = 160) {
+    // Миниатюра 150px JPEG 0.55 — около 2-3 КБ, чтобы база не раздувалась
+    function makeThumb(img, size = 150) {
       const ratio = img.naturalWidth / img.naturalHeight;
       const w = ratio >= 1 ? size : Math.round(size * ratio);
       const h = ratio >= 1 ? Math.round(size / ratio) : size;
@@ -1015,23 +999,59 @@
       canvas.width = w;
       canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      return canvas.toDataURL('image/jpeg', 0.65);
+      return canvas.toDataURL('image/jpeg', 0.55);
+    }
+
+    function rowToItem(row) {
+      return {
+        id: row.id,
+        rowId: row.id,
+        name: row.name || 'image',
+        url: row.thumb || '',
+        thumb: row.thumb || '',
+        phash: row.phash,
+        width: row.width || 0,
+        height: row.height || 0,
+        added_by: row.added_by || '',
+        created_at: row.created_at,
+        fromDb: true,
+        saved: true,
+        duplicateInfo: null
+      };
     }
 
     async function loadImageHashes() {
-      const { data, error } = await db
-        .from('images')
-        .select('id, name, phash, thumb, added_by, created_at')
-        .order('created_at', { ascending: false });
+      let all = [];
+      let from = 0;
+      const page = 1000;
 
-      if (error) {
-        imgDbCount.textContent = 'ошибка';
-        console.warn('loadImageHashes error:', error.message);
-        return;
+      while (true) {
+        const { data, error } = await db
+          .from('images')
+          .select('id, name, phash, thumb, width, height, added_by, created_at')
+          .order('created_at', { ascending: false })
+          .range(from, from + page - 1);
+
+        if (error) {
+          imgDbCount.textContent = 'ошибка';
+          console.warn('loadImageHashes error:', error.message);
+          return;
+        }
+        if (!data || !data.length) break;
+        all = all.concat(data);
+        if (data.length < page) break;
+        from += page;
+        if (from >= 20000) break;
       }
-      dbImageHashes = data || [];
+
+      dbImageHashes = all;
       imgHashesLoaded = true;
       imgDbCount.textContent = dbImageHashes.length;
+    }
+
+    function restoreGridFromDb() {
+      images = dbImageHashes.map(rowToItem);
+      renderImages();
     }
 
     function updateImgCount() {
@@ -1052,18 +1072,20 @@
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
-            const phash = computeDHash(img);
-            const thumb = makeThumb(img);
             resolve({
               id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+              rowId: null,
               name: file.name || `image-${Date.now()}.png`,
               type: file.type || 'image/png',
               img,
               url: reader.result,
-              phash,
-              thumb,
-              duplicateInfo: null,
-              saved: false
+              width: img.naturalWidth,
+              height: img.naturalHeight,
+              phash: computeDHash(img),
+              thumb: makeThumb(img),
+              fromDb: false,
+              saved: false,
+              duplicateInfo: null
             });
           };
           img.onerror = reject;
@@ -1075,14 +1097,16 @@
     }
 
     function findDuplicate(item) {
-      const THRESHOLD = 7; // 0..64; 7 ≈ 89% схожести
+      const THRESHOLD = 7;
 
       let best = null;
       for (const row of dbImageHashes) {
+        if (item.rowId && row.id === item.rowId) continue;
         const d = hammingDistance(item.phash, row.phash);
         if (d <= THRESHOLD && (!best || d < best.distance)) {
           best = {
             type: 'db',
+            dbId: row.id,
             distance: d,
             similarity: Math.round((64 - d) / 64 * 100),
             name: row.name,
@@ -1095,16 +1119,18 @@
 
       for (const other of images) {
         if (!other.phash || other.id === item.id) continue;
+        if (item.rowId && other.rowId === item.rowId) continue;
         const d = hammingDistance(item.phash, other.phash);
         if (d <= THRESHOLD && (!best || d < best.distance)) {
           best = {
             type: 'local',
+            dbId: other.rowId || null,
             distance: d,
             similarity: Math.round((64 - d) / 64 * 100),
             name: other.name,
             thumb: other.thumb || other.url,
-            added_by: 'в этой сессии',
-            created_at: new Date().toISOString()
+            added_by: other.added_by || 'в этой сессии',
+            created_at: other.created_at || new Date().toISOString()
           };
         }
       }
@@ -1123,6 +1149,8 @@
           name: item.name,
           phash: item.phash,
           thumb: item.thumb,
+          width: item.width,
+          height: item.height,
           added_by: settings.currentUser
         })
         .select()
@@ -1134,7 +1162,11 @@
       }
       if (data) {
         dbImageHashes.unshift(data);
+        item.rowId = data.id;
+        item.id = data.id;
         item.saved = true;
+        item.added_by = data.added_by;
+        item.created_at = data.created_at;
         imgDbCount.textContent = dbImageHashes.length;
       }
     }
@@ -1152,8 +1184,20 @@
           const item = await loadImageFile(f);
           const dup = findDuplicate(item);
           item.duplicateInfo = dup;
-          images.push(item);
-          if (!dup) await saveImageHash(item);
+
+          // Убираем старую архивную/такую же карточку из сетки, чтобы не было двух одинаковых
+          if (dup) {
+            images = images.filter(x => {
+              if (dup.dbId && x.rowId === dup.dbId) return false;
+              if (x.phash && hammingDistance(x.phash, item.phash) <= 5) return false;
+              return true;
+            });
+          }
+
+          if (!dup) {
+            await saveImageHash(item);
+          }
+          images.unshift(item);
         } catch (e) {
           console.warn('Не удалось загрузить файл', f.name, e);
         }
@@ -1171,6 +1215,11 @@
         const dup = item.duplicateInfo;
         card.className = 'img-card' + (dup ? ' is-dup' : '');
 
+        const badgeClass = dup ? 'badge-dup' : (item.fromDb ? 'badge-db' : 'badge-ok');
+        const badgeText = dup
+          ? `⚠️ Дубликат ${dup.similarity}%`
+          : (item.fromDb ? '🗄 В базе' : '✅ Уникально');
+
         const dupHtml = dup ? `
           <div class="dup-box">
             <div class="dup-box-row">
@@ -1179,25 +1228,25 @@
                 <div><b>Совпадение ${dup.similarity}%</b> (${dup.type === 'db' ? 'из базы' : 'в этой партии'})</div>
                 <div class="dup-name" title="${escapeHtml(dup.name || '')}">${escapeHtml(dup.name || 'без имени')}</div>
                 <div>Добавил: ${escapeHtml(dup.added_by || '—')}</div>
-                <div>${new Date(dup.created_at).toLocaleString()}</div>
+                <div>${dup.created_at ? new Date(dup.created_at).toLocaleString() : ''}</div>
               </div>
             </div>
           </div>
         ` : '';
 
+        const dims = (item.width && item.height) ? `${item.width}×${item.height}` : '';
+
         card.innerHTML = `
           <div class="img-stage">
-            <span class="img-badge ${dup ? 'badge-dup' : 'badge-ok'}">
-              ${dup ? '⚠️ Дубликат ' + dup.similarity + '%' : '✅ Уникально'}
-            </span>
+            <span class="img-badge ${badgeClass}">${badgeText}</span>
             <img src="${item.url}" alt="">
           </div>
           ${dupHtml}
           <div class="img-info">
             <span class="img-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
             <span style="display:flex;gap:8px;align-items:center;">
-              <span>${item.img.naturalWidth}×${item.img.naturalHeight}</span>
-              <button class="icon-btn btn-danger" data-act="remove" data-id="${item.id}" title="Убрать из списка">✕</button>
+              <span>${dims}</span>
+              <button class="icon-btn btn-danger" data-act="remove" data-id="${item.id}" title="Удалить">✕</button>
             </span>
           </div>
         `;
@@ -1205,15 +1254,41 @@
       });
     }
 
-    imgGrid.addEventListener('click', (e) => {
+    imgGrid.addEventListener('click', async (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
       const id = btn.dataset.id;
       const act = btn.dataset.act;
-      if (act === 'remove') {
+      if (act !== 'remove') return;
+
+      const item = images.find(x => x.id === id);
+      if (!item) return;
+
+      // Если это карточка из базы или уникальная сохранённая — удаляем и из базы
+      if (item.rowId) {
+        if (!confirm('Удалить эту картинку из базы? Она больше не будет считаться дубликатом.')) return;
+        const { error } = await db.from('images').delete().eq('id', item.rowId);
+        if (error) {
+          alert('Ошибка удаления из базы: ' + error.message);
+          return;
+        }
+        dbImageHashes = dbImageHashes.filter(r => r.id !== item.rowId);
         images = images.filter(x => x.id !== id);
+        imgDbCount.textContent = dbImageHashes.length;
         renderImages();
+        return;
       }
+
+      // Если это просто карточка проверки дубликата — убираем её, а оригинал из базы возвращаем в сетку
+      const dbId = item.duplicateInfo && item.duplicateInfo.dbId;
+      images = images.filter(x => x.id !== id);
+      if (dbId) {
+        const row = dbImageHashes.find(r => r.id === dbId);
+        if (row && !images.some(x => x.rowId === row.id)) {
+          images.unshift(rowToItem(row));
+        }
+      }
+      renderImages();
     });
 
     dropzone.addEventListener('click', () => fileInput.click());
@@ -1257,9 +1332,21 @@
     });
 
     imgOnlyDup.addEventListener('change', renderImages);
+
     refreshHashesBtn.addEventListener('click', async () => {
       await loadImageHashes();
-      images.forEach(item => { item.duplicateInfo = findDuplicate(item); });
+      const existingRowIds = new Set(images.map(x => x.rowId).filter(Boolean));
+      const existingPhashes = images.map(x => x.phash).filter(Boolean);
+
+      const newItems = dbImageHashes
+        .filter(row => !existingRowIds.has(row.id) && !existingPhashes.some(p => hammingDistance(p, row.phash) <= 5))
+        .map(rowToItem);
+
+      if (newItems.length) images = images.concat(newItems);
+
+      images.forEach(item => {
+        if (!item.fromDb) item.duplicateInfo = findDuplicate(item);
+      });
       renderImages();
     });
 
@@ -1310,10 +1397,15 @@
       showMessage('Список обновлён.', 'ok');
     });
 
-    applySettings();
-    loadLinks();
-    loadImageHashes();
-    updateImgCount();
+    async function init() {
+      applySettings();
+      loadLinks();
+      await loadImageHashes();
+      restoreGridFromDb();
+      updateImgCount();
+    }
+
+    init();
 
     setInterval(() => {
       if (currentTab === 'links' && !editingLock &&
