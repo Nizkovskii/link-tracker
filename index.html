@@ -970,10 +970,11 @@ async function uploadAndPrepareSearch(file) {
     .getPublicUrl(fileName);
 
   const publicUrl = urlData.publicUrl;
+  const publicUrl = urlData.publicUrl;
   const encodedUrl = encodeURIComponent(publicUrl);
 
-  yandexSearchBtn.href = `https://yandex.ru{encodedUrl}`;
-  googleSearchBtn.href = `https://google.com{encodedUrl}`;
+  yandexSearchBtn.href = 'https://yandex.ru' + encodedUrl;
+  googleSearchBtn.href = 'https://google.com' + encodedUrl;
 
   searchPreviewImg.src = publicUrl;
   searchStatus.textContent = '✅ Готово! Нажмите на нужный поисковик ниже или загрузите новое фото:';
