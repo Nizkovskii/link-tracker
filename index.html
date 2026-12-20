@@ -249,9 +249,9 @@
     .note-input:hover, .note-input:focus { background: var(--panel-2); border-color: var(--border); outline: none; }
     .note-input:focus { border-color: var(--accent); }
 
-    .date-cell { font-size: 12px; color: var(--muted); white-space: nowrap; }
-    .actions-cell { display: flex; gap: 6px; white-space: nowrap; }
-    .icon-btn { padding: 6px 9px; font-size: 13px; border-radius: 7px; }
+    .date-cell { font-size: 12px; color: var(--muted); white-space: nowrap; line-height: 1.4; }
+    .actions-cell { display: flex; gap: 6px; white-space: nowrap; flex-wrap: wrap; }
+    .icon-btn { padding: 6px 9px; font-size: 12px; border-radius: 7px; }
 
     .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
     .stat {
@@ -309,6 +309,7 @@
       flex-direction: column;
     }
     .img-card.is-dup { border-color: rgba(245,158,11,.6); }
+    .img-card.is-trash { opacity: .85; border-color: rgba(239,68,68,.4); }
     .img-stage {
       position: relative;
       height: 200px;
@@ -350,6 +351,11 @@
       background: rgba(99,102,241,.18);
       border: 1px solid rgba(99,102,241,.55);
       color: #818cf8;
+    }
+    .badge-trash {
+      background: rgba(239,68,68,.2);
+      border: 1px solid rgba(239,68,68,.65);
+      color: #ef4444;
     }
     .dup-box {
       padding: 10px 12px;
@@ -409,7 +415,7 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -426,6 +432,10 @@
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 9px 11px;
+    }
+    .field input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
     }
     .color-row { display: flex; gap: 8px; align-items: center; }
     .color-row input[type="color"] {
@@ -444,6 +454,17 @@
       padding: 0;
     }
     .preset:hover { transform: scale(1.1); }
+
+    .db-stats-box {
+      margin-top: 16px;
+      padding: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .db-stats-box b { color: var(--text); }
   </style>
 </head>
 <body>
@@ -469,6 +490,7 @@
       <button class="tab-btn" data-tab="images">🖼 Проверка картинок</button>
     </div>
 
+    <!-- ================= ВКЛАДКА ССЫЛКИ ================= -->
     <div class="tab-pane active" id="tab-links">
       <div class="stats">
         <div class="stat">Всего: <b id="statTotal">0</b></div>
@@ -501,6 +523,7 @@
           <div class="chip" data-filter="В работе">В работе</div>
           <div class="chip" data-filter="На проверке">На проверке</div>
           <div class="chip" data-filter="Отработано">Отработано</div>
+          <div class="chip" data-filter="trash" id="trashChip">🗑 Корзина (0)</div>
         </div>
         <div class="toolbar-right">
           <select id="authorFilter">
@@ -524,8 +547,8 @@
               <th style="width:120px;">Кто добавил</th>
               <th style="width:26%;">Ссылка</th>
               <th>Описание / что внутри</th>
-              <th style="width:130px;">Добавлено</th>
-              <th style="width:90px;">Действия</th>
+              <th style="width:150px;">Даты</th>
+              <th style="width:120px;">Действия</th>
             </tr>
           </thead>
           <tbody id="tbody"></tbody>
@@ -534,6 +557,7 @@
       </div>
     </div>
 
+    <!-- ================= ВКЛАДКА КАРТИНОК ================= -->
     <div class="tab-pane" id="tab-images">
       <div class="dropzone" id="dropzone">
         <h3>Перетащите картинки сюда или нажмите для выбора</h3>
@@ -547,6 +571,7 @@
         <label class="db-counter" style="cursor:pointer;user-select:none;">
           <input type="checkbox" id="imgOnlyDup" style="accent-color: var(--accent);"> только дубликаты
         </label>
+        <button id="imgTrashToggle">🗑 Корзина (0)</button>
         <button id="refreshHashesBtn" title="Перечитать отпечатки из базы">🔄 Обновить базу</button>
       </div>
 
@@ -555,9 +580,11 @@
     </div>
   </div>
 
+  <!-- Модалка настроек -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <h2>Настройки</h2>
+
       <div class="field">
         <label>Название</label>
         <input type="text" id="cfgTitle" placeholder="Таблица ссылок">
@@ -595,6 +622,24 @@
           <button class="preset" style="background:#3b82f6" data-color="#3b82f6"></button>
         </div>
       </div>
+
+      <div class="field">
+        <label>
+          Чувствительность проверки дубликатов картинок:
+          <b id="cfgThresholdVal">7</b>
+          <span id="cfgThresholdPct" style="color:var(--muted);font-weight:400;"></span>
+        </label>
+        <input type="range" id="cfgThreshold" min="0" max="20" step="1" value="7">
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+          Меньше — строже (только почти идентичные), больше — мягче (ловит пересжатые и слегка изменённые).
+        </div>
+      </div>
+
+      <div class="db-stats-box" id="dbStatsBox">
+        <div style="font-weight:600;margin-bottom:6px;">Использование базы (оценка)</div>
+        <div id="dbStatsContent">Загрузка...</div>
+      </div>
+
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
         <button id="closeSettings">Закрыть и сохранить</button>
       </div>
@@ -630,6 +675,7 @@
     const authorFilter = document.getElementById('authorFilter');
     const currentUserSelect = document.getElementById('currentUserSelect');
     const addMeta = document.getElementById('addMeta');
+    const trashChip = document.getElementById('trashChip');
 
     let allLinks = [];
     let currentFilter = 'all';
@@ -643,12 +689,14 @@
       density: 'normal',
       accent: '#6366f1',
       members: ['Сережа', 'Маша'],
-      currentUser: 'Сережа'
+      currentUser: 'Сережа',
+      threshold: 7
     };
 
     let settings = { ...defaults, ...JSON.parse(localStorage.getItem('lt_settings') || '{}') };
     if (!Array.isArray(settings.members) || !settings.members.length) settings.members = [...defaults.members];
     if (!settings.members.includes(settings.currentUser)) settings.currentUser = settings.members[0];
+    if (typeof settings.threshold !== 'number') settings.threshold = defaults.threshold;
 
     function saveSettings() { localStorage.setItem('lt_settings', JSON.stringify(settings)); }
 
@@ -742,14 +790,22 @@
 
     function render() {
       const me = settings.currentUser;
-      document.getElementById('statTotal').textContent = allLinks.length;
-      document.getElementById('statMine').textContent = allLinks.filter(x => (x.added_by || '') === me).length;
-      document.getElementById('statWork').textContent = allLinks.filter(x => (x.status || 'В работе') === 'В работе').length;
-      document.getElementById('statCheck').textContent = allLinks.filter(x => x.status === 'На проверке').length;
-      document.getElementById('statDone').textContent = allLinks.filter(x => x.status === 'Отработано').length;
+      const activeLinks = allLinks.filter(x => !x.deleted_at);
+      const trashedLinks = allLinks.filter(x => !!x.deleted_at);
 
-      let list = [...allLinks];
-      if (currentFilter !== 'all') list = list.filter(x => (x.status || 'В работе') === currentFilter);
+      document.getElementById('statTotal').textContent = activeLinks.length;
+      document.getElementById('statMine').textContent = activeLinks.filter(x => (x.added_by || '') === me).length;
+      document.getElementById('statWork').textContent = activeLinks.filter(x => (x.status || 'В работе') === 'В работе').length;
+      document.getElementById('statCheck').textContent = activeLinks.filter(x => x.status === 'На проверке').length;
+      document.getElementById('statDone').textContent = activeLinks.filter(x => x.status === 'Отработано').length;
+
+      trashChip.textContent = `🗑 Корзина (${trashedLinks.length})`;
+
+      let list = currentFilter === 'trash' ? [...trashedLinks] : [...activeLinks];
+
+      if (currentFilter !== 'all' && currentFilter !== 'trash') {
+        list = list.filter(x => (x.status || 'В работе') === currentFilter);
+      }
 
       const af = authorFilter.value;
       if (af === 'mine') list = list.filter(x => (x.added_by || '') === me);
@@ -768,12 +824,24 @@
       }
 
       const sort = sortSelect.value;
-      if (sort === 'old') list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-      else if (sort === 'url') list.sort((a, b) => (a.url || '').localeCompare(b.url || ''));
-      else list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      if (currentFilter === 'trash') {
+        list.sort((a, b) => new Date(b.deleted_at) - new Date(a.deleted_at));
+      } else if (sort === 'old') {
+        list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      } else if (sort === 'url') {
+        list.sort((a, b) => (a.url || '').localeCompare(b.url || ''));
+      } else {
+        list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      }
 
       tbody.innerHTML = '';
-      if (!list.length) { emptyState.style.display = 'block'; return; }
+      if (!list.length) {
+        emptyState.textContent = currentFilter === 'trash'
+          ? 'Корзина пуста.'
+          : 'Пока нет записей. Добавьте первую ссылку сверху.';
+        emptyState.style.display = 'block';
+        return;
+      }
       emptyState.style.display = 'none';
 
       list.forEach(item => {
@@ -782,42 +850,79 @@
         const author = item.added_by || '';
         const domain = getDomain(item.url);
         const favicon = domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32` : '';
+        const isTrash = !!item.deleted_at;
 
-        tr.innerHTML = `
-          <td>
-            <select class="status-select ${statusClass(status)}" data-id="${item.id}">
-              <option ${status === 'В работе' ? 'selected' : ''}>В работе</option>
-              <option ${status === 'На проверке' ? 'selected' : ''}>На проверке</option>
-              <option ${status === 'Отработано' ? 'selected' : ''}>Отработано</option>
-            </select>
-          </td>
-          <td>
-            <select class="author-select ${authorClass(author)}" data-id="${item.id}">
-              ${authorOptionsHtml(author)}
-            </select>
-          </td>
-          <td>
-            <div class="link-cell">
-              ${favicon ? `<img class="favicon" src="${favicon}" alt="">` : ''}
-              <div><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a></div>
-            </div>
-          </td>
-          <td><textarea class="note-input" data-id="${item.id}" placeholder="Добавить пояснение...">${escapeHtml(item.description || '')}</textarea></td>
-          <td class="date-cell">${new Date(item.created_at).toLocaleString()}</td>
-          <td>
-            <div class="actions-cell">
-              <button class="icon-btn copy-btn" data-url="${escapeHtml(item.url)}" title="Скопировать ссылку">📋</button>
-              <button class="icon-btn btn-danger delete-btn" data-id="${item.id}" title="Удалить">✕</button>
-            </div>
-          </td>
-        `;
+        const updatedInfo = item.updated_by || item.updated_at
+          ? `<div style="margin-top:4px;">✎ ${escapeHtml(item.updated_by || '—')}<br>${item.updated_at ? new Date(item.updated_at).toLocaleString() : ''}</div>`
+          : '';
+
+        if (isTrash) {
+          tr.innerHTML = `
+            <td><span class="status-select ${statusClass(status)}" style="cursor:default;">${escapeHtml(status)}</span></td>
+            <td><span class="author-select ${authorClass(author)}" style="cursor:default;">${escapeHtml(author || '—')}</span></td>
+            <td>
+              <div class="link-cell">
+                ${favicon ? `<img class="favicon" src="${favicon}" alt="">` : ''}
+                <div><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a></div>
+              </div>
+            </td>
+            <td><div style="white-space:pre-wrap; color:var(--muted); font-size:13px;">${escapeHtml(item.description || '—')}</div></td>
+            <td class="date-cell">
+              Добавлено: ${new Date(item.created_at).toLocaleString()}<br>
+              <span style="color:var(--danger);">Удалено: ${new Date(item.deleted_at).toLocaleString()}</span>
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button class="icon-btn restore-link-btn" data-id="${item.id}">↩ Восстановить</button>
+                <button class="icon-btn btn-danger purge-link-btn" data-id="${item.id}">✕ Навсегда</button>
+              </div>
+            </td>
+          `;
+        } else {
+          tr.innerHTML = `
+            <td>
+              <select class="status-select ${statusClass(status)}" data-id="${item.id}">
+                <option ${status === 'В работе' ? 'selected' : ''}>В работе</option>
+                <option ${status === 'На проверке' ? 'selected' : ''}>На проверке</option>
+                <option ${status === 'Отработано' ? 'selected' : ''}>Отработано</option>
+              </select>
+            </td>
+            <td>
+              <select class="author-select ${authorClass(author)}" data-id="${item.id}">
+                ${authorOptionsHtml(author)}
+              </select>
+            </td>
+            <td>
+              <div class="link-cell">
+                ${favicon ? `<img class="favicon" src="${favicon}" alt="">` : ''}
+                <div><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a></div>
+              </div>
+            </td>
+            <td><textarea class="note-input" data-id="${item.id}" placeholder="Добавить пояснение...">${escapeHtml(item.description || '')}</textarea></td>
+            <td class="date-cell">
+              ${new Date(item.created_at).toLocaleString()}
+              ${updatedInfo}
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button class="icon-btn copy-btn" data-url="${escapeHtml(item.url)}" title="Скопировать ссылку">📋</button>
+                <button class="icon-btn btn-danger delete-btn" data-id="${item.id}" title="В корзину">🗑</button>
+              </div>
+            </td>
+          `;
+        }
         tbody.appendChild(tr);
       });
     }
 
     function findDuplicate(url) {
       const clean = url.trim();
-      return allLinks.find(x => (x.url || '').trim() === clean);
+      return allLinks.find(x => !x.deleted_at && (x.url || '').trim() === clean);
+    }
+
+    function findTrashedDuplicate(url) {
+      const clean = url.trim();
+      return allLinks.find(x => !!x.deleted_at && (x.url || '').trim() === clean);
     }
 
     function updateDupHint() {
@@ -828,9 +933,15 @@
         const who = existing.added_by ? ` <b>${escapeHtml(existing.added_by)}</b>` : ' (автор не указан)';
         dupHint.innerHTML = `⚠️ Эта ссылка уже есть в таблице. Добавил:${who}, статус: <b>${escapeHtml(existing.status || 'В работе')}</b>.<br>Пояснение: ${escapeHtml(existing.description || 'без описания')}`;
         dupHint.classList.add('show');
-      } else {
-        dupHint.classList.remove('show');
+        return;
       }
+      const trashed = findTrashedDuplicate(val);
+      if (trashed) {
+        dupHint.innerHTML = `ℹ️ Эта ссылка ранее была в корзине (удалена ${new Date(trashed.deleted_at).toLocaleString()}). Её можно восстановить во вкладке «Корзина» или добавить заново.`;
+        dupHint.classList.add('show');
+        return;
+      }
+      dupHint.classList.remove('show');
     }
     urlInput.addEventListener('input', updateDupHint);
 
@@ -843,7 +954,16 @@
       const existing = findDuplicate(url);
       if (existing) { showMessage('Эта ссылка уже в работе — добавление отменено.', 'warn'); updateDupHint(); return; }
 
-      const { error } = await db.from('links').insert({ url, description, status, added_by: settings.currentUser });
+      const now = new Date().toISOString();
+      const { error } = await db.from('links').insert({
+        url,
+        description,
+        status,
+        added_by: settings.currentUser,
+        updated_by: settings.currentUser,
+        updated_at: now
+      });
+
       if (error) {
         if (error.code === '23505') showMessage('Эта ссылка уже есть (поймано базой).', 'warn');
         else showMessage('Ошибка добавления: ' + error.message, 'err');
@@ -860,11 +980,16 @@
     urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
 
     tbody.addEventListener('change', async (e) => {
+      const now = new Date().toISOString();
       if (e.target.classList.contains('status-select')) {
         const id = e.target.dataset.id;
         const status = e.target.value;
         editingLock = true;
-        const { error } = await db.from('links').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+        const { error } = await db.from('links').update({
+          status,
+          updated_by: settings.currentUser,
+          updated_at: now
+        }).eq('id', id);
         editingLock = false;
         if (error) showMessage('Ошибка обновления статуса: ' + error.message, 'err');
         else loadLinks();
@@ -873,7 +998,11 @@
         const id = e.target.dataset.id;
         const added_by = e.target.value;
         editingLock = true;
-        const { error } = await db.from('links').update({ added_by, updated_at: new Date().toISOString() }).eq('id', id);
+        const { error } = await db.from('links').update({
+          added_by,
+          updated_by: settings.currentUser,
+          updated_at: now
+        }).eq('id', id);
         editingLock = false;
         if (error) showMessage('Ошибка смены автора: ' + error.message, 'err');
         else loadLinks();
@@ -887,7 +1016,11 @@
         const id = e.target.dataset.id;
         const description = e.target.value;
         editingLock = false;
-        const { error } = await db.from('links').update({ description, updated_at: new Date().toISOString() }).eq('id', id);
+        const { error } = await db.from('links').update({
+          description,
+          updated_by: settings.currentUser,
+          updated_at: new Date().toISOString()
+        }).eq('id', id);
         if (error) showMessage('Ошибка сохранения описания: ' + error.message, 'err');
         else loadLinks();
       }
@@ -896,11 +1029,35 @@
     tbody.addEventListener('click', async (e) => {
       if (e.target.classList.contains('delete-btn')) {
         const id = e.target.dataset.id;
-        if (!confirm('Удалить эту запись из таблицы?')) return;
+        if (!confirm('Переместить ссылку в корзину?')) return;
+        const { error } = await db.from('links').update({
+          deleted_at: new Date().toISOString(),
+          updated_by: settings.currentUser,
+          updated_at: new Date().toISOString()
+        }).eq('id', id);
+        if (error) showMessage('Ошибка удаления: ' + error.message, 'err');
+        else { showMessage('Ссылка перемещена в корзину.', 'ok'); loadLinks(); }
+      }
+
+      if (e.target.classList.contains('restore-link-btn')) {
+        const id = e.target.dataset.id;
+        const { error } = await db.from('links').update({
+          deleted_at: null,
+          updated_by: settings.currentUser,
+          updated_at: new Date().toISOString()
+        }).eq('id', id);
+        if (error) showMessage('Ошибка восстановления: ' + error.message, 'err');
+        else { showMessage('Ссылка восстановлена.', 'ok'); loadLinks(); }
+      }
+
+      if (e.target.classList.contains('purge-link-btn')) {
+        const id = e.target.dataset.id;
+        if (!confirm('Удалить ссылку из базы навсегда? Восстановить будет нельзя.')) return;
         const { error } = await db.from('links').delete().eq('id', id);
         if (error) showMessage('Ошибка удаления: ' + error.message, 'err');
-        else { showMessage('Запись удалена.', 'ok'); loadLinks(); }
+        else { showMessage('Ссылка удалена навсегда.', 'ok'); loadLinks(); }
       }
+
       if (e.target.classList.contains('copy-btn')) {
         const url = e.target.dataset.url;
         navigator.clipboard.writeText(url).then(() => showMessage('Ссылка скопирована в буфер обмена.', 'ok'));
@@ -920,8 +1077,17 @@
     authorFilter.addEventListener('change', render);
 
     document.getElementById('exportBtn').addEventListener('click', () => {
-      const rows = [['URL', 'Описание', 'Статус', 'Кто добавил', 'Добавлено']];
-      allLinks.forEach(x => rows.push([x.url, (x.description || '').replace(/\n/g, ' '), x.status || 'В работе', x.added_by || '', x.created_at]));
+      const rows = [['URL', 'Описание', 'Статус', 'Кто добавил', 'Изменено кем', 'Добавлено', 'Изменено', 'Удалено']];
+      allLinks.forEach(x => rows.push([
+        x.url,
+        (x.description || '').replace(/\n/g, ' '),
+        x.status || 'В работе',
+        x.added_by || '',
+        x.updated_by || '',
+        x.created_at || '',
+        x.updated_at || '',
+        x.deleted_at || ''
+      ]));
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
@@ -930,7 +1096,7 @@
       a.click();
     });
 
-    // ================= КАРТИНКИ (с сохранением истории в базе) =================
+    // ================= КАРТИНКИ =================
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const imgGrid = document.getElementById('imgGrid');
@@ -939,10 +1105,13 @@
     const imgDbCount = document.getElementById('imgDbCount');
     const imgOnlyDup = document.getElementById('imgOnlyDup');
     const refreshHashesBtn = document.getElementById('refreshHashesBtn');
+    const imgTrashToggle = document.getElementById('imgTrashToggle');
 
     let images = [];
     let dbImageHashes = [];
+    let deletedImages = [];
     let imgHashesLoaded = false;
+    let imgShowTrash = false;
 
     function computeDHash(img) {
       const w = 9, h = 8;
@@ -990,7 +1159,6 @@
       return dist;
     }
 
-    // Миниатюра 150px JPEG 0.55 — около 2-3 КБ, чтобы база не раздувалась
     function makeThumb(img, size = 150) {
       const ratio = img.naturalWidth / img.naturalHeight;
       const w = ratio >= 1 ? size : Math.round(size * ratio);
@@ -1029,6 +1197,7 @@
         const { data, error } = await db
           .from('images')
           .select('id, name, phash, thumb, width, height, added_by, created_at')
+          .is('deleted_at', null)
           .order('created_at', { ascending: false })
           .range(from, from + page - 1);
 
@@ -1049,12 +1218,32 @@
       imgDbCount.textContent = dbImageHashes.length;
     }
 
+    async function loadDeletedImages() {
+      const { data, error } = await db
+        .from('images')
+        .select('id, name, thumb, width, height, added_by, created_at, deleted_at')
+        .not('deleted_at', 'is', null)
+        .order('deleted_at', { ascending: false });
+
+      if (!error && data) {
+        deletedImages = data;
+      }
+      imgTrashToggle.textContent = `🗑 Корзина (${deletedImages.length})`;
+    }
+
     function restoreGridFromDb() {
       images = dbImageHashes.map(rowToItem);
       renderImages();
     }
 
     function updateImgCount() {
+      if (imgShowTrash) {
+        imgCount.textContent = `В корзине: ${deletedImages.length}`;
+        imgEmpty.textContent = 'Корзина картинок пуста.';
+        imgEmpty.style.display = deletedImages.length ? 'none' : 'block';
+        return;
+      }
+
       const shown = imgOnlyDup.checked ? images.filter(x => x.duplicateInfo).length : images.length;
       imgCount.textContent = imgOnlyDup.checked
         ? `Показано: ${shown} из ${images.length}`
@@ -1097,7 +1286,7 @@
     }
 
     function findDuplicate(item) {
-      const THRESHOLD = 7;
+      const THRESHOLD = Number(settings.threshold ?? 7);
 
       let best = null;
       for (const row of dbImageHashes) {
@@ -1172,6 +1361,10 @@
     }
 
     async function addFiles(files) {
+      if (imgShowTrash) {
+        alert('Сейчас открыта корзина. Переключитесь обратно к активным картинкам, чтобы добавлять новые.');
+        return;
+      }
       if (!imgHashesLoaded) await loadImageHashes();
       const list = Array.from(files).filter(f => f.type.startsWith('image/'));
       if (!list.length) return;
@@ -1185,7 +1378,6 @@
           const dup = findDuplicate(item);
           item.duplicateInfo = dup;
 
-          // Убираем старую архивную/такую же карточку из сетки, чтобы не было двух одинаковых
           if (dup) {
             images = images.filter(x => {
               if (dup.dbId && x.rowId === dup.dbId) return false;
@@ -1206,9 +1398,35 @@
     }
 
     function renderImages() {
-      const list = imgOnlyDup.checked ? images.filter(x => x.duplicateInfo) : images;
       updateImgCount();
       imgGrid.innerHTML = '';
+
+      if (imgShowTrash) {
+        deletedImages.forEach(row => {
+          const card = document.createElement('div');
+          card.className = 'img-card is-trash';
+          const dims = (row.width && row.height) ? `${row.width}×${row.height}` : '';
+          card.innerHTML = `
+            <div class="img-stage">
+              <span class="img-badge badge-trash">🗑 В корзине</span>
+              <img src="${row.thumb || ''}" alt="">
+            </div>
+            <div class="img-info" style="flex-direction:column;align-items:flex-start;gap:6px;">
+              <div class="img-name" title="${escapeHtml(row.name || '')}">${escapeHtml(row.name || 'без имени')}</div>
+              <div>${dims ? dims + ' · ' : ''}Добавил: ${escapeHtml(row.added_by || '—')}</div>
+              <div style="color:var(--danger);">Удалено: ${row.deleted_at ? new Date(row.deleted_at).toLocaleString() : ''}</div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <button class="icon-btn restore-img-btn" data-id="${row.id}">↩ Восстановить</button>
+                <button class="icon-btn btn-danger purge-img-btn" data-id="${row.id}">✕ Навсегда</button>
+              </div>
+            </div>
+          `;
+          imgGrid.appendChild(card);
+        });
+        return;
+      }
+
+      const list = imgOnlyDup.checked ? images.filter(x => x.duplicateInfo) : images;
 
       list.forEach(item => {
         const card = document.createElement('div');
@@ -1246,7 +1464,7 @@
             <span class="img-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
             <span style="display:flex;gap:8px;align-items:center;">
               <span>${dims}</span>
-              <button class="icon-btn btn-danger" data-act="remove" data-id="${item.id}" title="Удалить">✕</button>
+              <button class="icon-btn btn-danger" data-act="remove" data-id="${item.id}" title="В корзину / убрать">✕</button>
             </span>
           </div>
         `;
@@ -1259,27 +1477,42 @@
       if (!btn) return;
       const id = btn.dataset.id;
       const act = btn.dataset.act;
+
+      if (btn.classList.contains('restore-img-btn')) {
+        const { error } = await db.from('images').update({ deleted_at: null }).eq('id', id);
+        if (error) { alert('Ошибка восстановления: ' + error.message); return; }
+        await loadImageHashes();
+        await loadDeletedImages();
+        restoreGridFromDb();
+        return;
+      }
+
+      if (btn.classList.contains('purge-img-btn')) {
+        if (!confirm('Удалить картинку из базы навсегда? Восстановить будет нельзя.')) return;
+        const { error } = await db.from('images').delete().eq('id', id);
+        if (error) { alert('Ошибка удаления: ' + error.message); return; }
+        deletedImages = deletedImages.filter(r => r.id !== id);
+        renderImages();
+        return;
+      }
+
       if (act !== 'remove') return;
 
       const item = images.find(x => x.id === id);
       if (!item) return;
 
-      // Если это карточка из базы или уникальная сохранённая — удаляем и из базы
       if (item.rowId) {
-        if (!confirm('Удалить эту картинку из базы? Она больше не будет считаться дубликатом.')) return;
-        const { error } = await db.from('images').delete().eq('id', item.rowId);
-        if (error) {
-          alert('Ошибка удаления из базы: ' + error.message);
-          return;
-        }
+        if (!confirm('Переместить картинку в корзину? Она перестанет считаться дубликатом.')) return;
+        const { error } = await db.from('images').update({ deleted_at: new Date().toISOString() }).eq('id', item.rowId);
+        if (error) { alert('Ошибка удаления: ' + error.message); return; }
         dbImageHashes = dbImageHashes.filter(r => r.id !== item.rowId);
         images = images.filter(x => x.id !== id);
         imgDbCount.textContent = dbImageHashes.length;
+        await loadDeletedImages();
         renderImages();
         return;
       }
 
-      // Если это просто карточка проверки дубликата — убираем её, а оригинал из базы возвращаем в сетку
       const dbId = item.duplicateInfo && item.duplicateInfo.dbId;
       images = images.filter(x => x.id !== id);
       if (dbId) {
@@ -1333,8 +1566,18 @@
 
     imgOnlyDup.addEventListener('change', renderImages);
 
+    imgTrashToggle.addEventListener('click', async () => {
+      imgShowTrash = !imgShowTrash;
+      imgTrashToggle.classList.toggle('btn-primary', imgShowTrash);
+      if (imgShowTrash) await loadDeletedImages();
+      renderImages();
+    });
+
     refreshHashesBtn.addEventListener('click', async () => {
       await loadImageHashes();
+      await loadDeletedImages();
+      if (imgShowTrash) { renderImages(); return; }
+
       const existingRowIds = new Set(images.map(x => x.rowId).filter(Boolean));
       const existingPhashes = images.map(x => x.phash).filter(Boolean);
 
@@ -1350,7 +1593,7 @@
       renderImages();
     });
 
-    // ================= НАСТРОЙКИ =================
+    // ================= НАСТРОЙКИ И СТАТИСТИКА БАЗЫ =================
     const modal = document.getElementById('settingsModal');
     const cfgTitle = document.getElementById('cfgTitle');
     const cfgSubtitle = document.getElementById('cfgSubtitle');
@@ -1358,15 +1601,68 @@
     const cfgTheme = document.getElementById('cfgTheme');
     const cfgDensity = document.getElementById('cfgDensity');
     const cfgAccent = document.getElementById('cfgAccent');
+    const cfgThreshold = document.getElementById('cfgThreshold');
+    const cfgThresholdVal = document.getElementById('cfgThresholdVal');
+    const cfgThresholdPct = document.getElementById('cfgThresholdPct');
+    const dbStatsContent = document.getElementById('dbStatsContent');
 
-    document.getElementById('settingsBtn').addEventListener('click', () => {
+    function updateThresholdLabel() {
+      const t = Number(cfgThreshold.value);
+      cfgThresholdVal.textContent = t;
+      const minPct = Math.round((64 - t) / 64 * 100);
+      cfgThresholdPct.textContent = `(совпадение от ~${minPct}%)`;
+    }
+    cfgThreshold.addEventListener('input', updateThresholdLabel);
+
+    function estimateDbUsage() {
+      const activeLinks = allLinks.filter(x => !x.deleted_at).length;
+      const trashLinks = allLinks.filter(x => !!x.deleted_at).length;
+      const activeImgs = dbImageHashes.length;
+      const trashImgs = deletedImages.length;
+
+      let thumbBytes = 0;
+      dbImageHashes.forEach(r => {
+        if (r.thumb) thumbBytes += Math.round(r.thumb.length * 0.75);
+      });
+      deletedImages.forEach(r => {
+        if (r.thumb) thumbBytes += Math.round(r.thumb.length * 0.75);
+      });
+
+      // Оценка накладных расходов строк
+      const linksBytes = (activeLinks + trashLinks) * 350;
+      const imgOverhead = (activeImgs + trashImgs) * 250;
+      const totalBytes = thumbBytes + linksBytes + imgOverhead;
+      const totalMb = totalBytes / (1024 * 1024);
+      const limitMb = 500;
+      const pct = (totalMb / limitMb * 100);
+
+      dbStatsContent.innerHTML = `
+        <div>Ссылок: <b>${activeLinks}</b> (в корзине: <b>${trashLinks}</b>)</div>
+        <div>Картинок: <b>${activeImgs}</b> (в корзине: <b>${trashImgs}</b>)</div>
+        <div>Занято миниатюрами и отпечатками: <b>${totalMb < 0.01 ? (totalBytes / 1024).toFixed(1) + ' КБ' : totalMb.toFixed(2) + ' МБ'}</b></div>
+        <div style="color:var(--muted);">Бесплатный лимит БД: 500 МБ (использовано ~${pct < 0.01 ? '0.00' : pct.toFixed(2)}%)</div>
+      `;
+    }
+
+    async function refreshDbStats() {
+      dbStatsContent.textContent = 'Подсчёт...';
+      if (!allLinks.length) await loadLinks();
+      if (!imgHashesLoaded) await loadImageHashes();
+      await loadDeletedImages();
+      estimateDbUsage();
+    }
+
+    document.getElementById('settingsBtn').addEventListener('click', async () => {
       cfgTitle.value = settings.title;
       cfgSubtitle.value = settings.subtitle;
       cfgMembers.value = settings.members.join(', ');
       cfgTheme.value = settings.theme;
       cfgDensity.value = settings.density;
       cfgAccent.value = settings.accent;
+      cfgThreshold.value = settings.threshold;
+      updateThresholdLabel();
       modal.classList.add('open');
+      await refreshDbStats();
     });
 
     document.getElementById('closeSettings').addEventListener('click', () => {
@@ -1378,8 +1674,17 @@
       settings.theme = cfgTheme.value;
       settings.density = cfgDensity.value;
       settings.accent = cfgAccent.value;
+      settings.threshold = Number(cfgThreshold.value);
+
       applySettings();
       render();
+
+      // Пересчитать дубликаты для текущих новых картинок с учётом новой чувствительности
+      images.forEach(item => {
+        if (!item.fromDb) item.duplicateInfo = findDuplicate(item);
+      });
+      if (!imgShowTrash) renderImages();
+
       modal.classList.remove('open');
     });
 
@@ -1399,8 +1704,9 @@
 
     async function init() {
       applySettings();
-      loadLinks();
+      await loadLinks();
       await loadImageHashes();
+      await loadDeletedImages();
       restoreGridFromDb();
       updateImgCount();
     }
