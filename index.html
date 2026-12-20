@@ -68,6 +68,7 @@
       transition: .15s;
     }
     button:hover { border-color: var(--accent); }
+    button:disabled { opacity: .6; cursor: default; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-danger { color: var(--danger); }
@@ -402,6 +403,11 @@
       white-space: nowrap;
     }
 
+    .load-more-wrap {
+      margin-top: 18px;
+      text-align: center;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -572,11 +578,14 @@
           <input type="checkbox" id="imgOnlyDup" style="accent-color: var(--accent);"> только дубликаты
         </label>
         <button id="imgTrashToggle">🗑 Корзина (0)</button>
-        <button id="refreshHashesBtn" title="Перечитать отпечатки из базы">🔄 Обновить базу</button>
+        <button id="refreshHashesBtn" title="Перечитать отпечатки и обновить архив">🔄 Обновить базу</button>
       </div>
 
       <div class="img-grid" id="imgGrid"></div>
       <div class="empty" id="imgEmpty" style="display:block;">Картинок пока нет. Добавьте файлы или вставьте из буфера.</div>
+      <div class="load-more-wrap" id="imgLoadMoreWrap" style="display:none;">
+        <button id="imgLoadMoreBtn">Показать ещё</button>
+      </div>
     </div>
   </div>
 
@@ -658,6 +667,8 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + currentTab));
         document.getElementById('whoBox').style.display = currentTab === 'links' ? 'flex' : 'none';
+        if (currentTab === 'links') loadLinks();
+        if (currentTab === 'images') updateImgCount();
       });
     });
 
@@ -681,6 +692,7 @@
     let currentFilter = 'all';
     let searchQuery = '';
     let editingLock = false;
+    let pendingLinksReload = false;
 
     const defaults = {
       title: 'Таблица ссылок в работе',
@@ -773,10 +785,11 @@
     }
 
     async function loadLinks() {
-      if (editingLock || currentTab !== 'links') return;
+      if (editingLock) { pendingLinksReload = true; return; }
       const { data, error } = await db.from('links').select('*').order('created_at', { ascending: false });
       if (error) { showMessage('Ошибка загрузки: ' + error.message, 'err'); return; }
       allLinks = data || [];
+      pendingLinksReload = false;
       render();
     }
 
@@ -1096,7 +1109,7 @@
       a.click();
     });
 
-    // ================= КАРТИНКИ =================
+    // ================= КАРТИНКИ: ПАГИНАЦИЯ + REALTIME =================
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const imgGrid = document.getElementById('imgGrid');
@@ -1106,12 +1119,20 @@
     const imgOnlyDup = document.getElementById('imgOnlyDup');
     const refreshHashesBtn = document.getElementById('refreshHashesBtn');
     const imgTrashToggle = document.getElementById('imgTrashToggle');
+    const imgLoadMoreWrap = document.getElementById('imgLoadMoreWrap');
+    const imgLoadMoreBtn = document.getElementById('imgLoadMoreBtn');
+
+    const IMG_PAGE_SIZE = 40;
 
     let images = [];
-    let dbImageHashes = [];
+    let dbImageMeta = [];
     let deletedImages = [];
-    let imgHashesLoaded = false;
+    let thumbCache = new Map();
+    let imgMetaLoaded = false;
     let imgShowTrash = false;
+    let archiveOffset = 0;
+    let archiveHasMore = true;
+    let archiveLoading = false;
 
     function computeDHash(img) {
       const w = 9, h = 8;
@@ -1188,7 +1209,7 @@
       };
     }
 
-    async function loadImageHashes() {
+    async function loadImageMeta() {
       let all = [];
       let from = 0;
       const page = 1000;
@@ -1196,26 +1217,26 @@
       while (true) {
         const { data, error } = await db
           .from('images')
-          .select('id, name, phash, thumb, width, height, added_by, created_at')
+          .select('id, name, phash, width, height, added_by, created_at')
           .is('deleted_at', null)
           .order('created_at', { ascending: false })
           .range(from, from + page - 1);
 
         if (error) {
           imgDbCount.textContent = 'ошибка';
-          console.warn('loadImageHashes error:', error.message);
+          console.warn('loadImageMeta error:', error.message);
           return;
         }
         if (!data || !data.length) break;
         all = all.concat(data);
         if (data.length < page) break;
         from += page;
-        if (from >= 20000) break;
+        if (from >= 50000) break;
       }
 
-      dbImageHashes = all;
-      imgHashesLoaded = true;
-      imgDbCount.textContent = dbImageHashes.length;
+      dbImageMeta = all;
+      imgMetaLoaded = true;
+      imgDbCount.textContent = dbImageMeta.length;
     }
 
     async function loadDeletedImages() {
@@ -1223,17 +1244,12 @@
         .from('images')
         .select('id, name, thumb, width, height, added_by, created_at, deleted_at')
         .not('deleted_at', 'is', null)
-        .order('deleted_at', { ascending: false });
+        .order('deleted_at', { ascending: false })
+        .limit(500);
 
-      if (!error && data) {
-        deletedImages = data;
-      }
+      if (!error && data) deletedImages = data;
+      else deletedImages = [];
       imgTrashToggle.textContent = `🗑 Корзина (${deletedImages.length})`;
-    }
-
-    function restoreGridFromDb() {
-      images = dbImageHashes.map(rowToItem);
-      renderImages();
     }
 
     function updateImgCount() {
@@ -1241,18 +1257,78 @@
         imgCount.textContent = `В корзине: ${deletedImages.length}`;
         imgEmpty.textContent = 'Корзина картинок пуста.';
         imgEmpty.style.display = deletedImages.length ? 'none' : 'block';
+        imgLoadMoreWrap.style.display = 'none';
         return;
       }
 
-      const shown = imgOnlyDup.checked ? images.filter(x => x.duplicateInfo).length : images.length;
-      imgCount.textContent = imgOnlyDup.checked
-        ? `Показано: ${shown} из ${images.length}`
-        : `Картинок: ${images.length}`;
+      const dupCount = images.filter(x => x.duplicateInfo).length;
+      if (imgOnlyDup.checked) {
+        imgCount.textContent = `Дубликатов: ${dupCount}`;
+        imgEmpty.textContent = 'Дубликатов не найдено. Снимите галочку «только дубликаты», чтобы увидеть все картинки.';
+        imgEmpty.style.display = dupCount ? 'none' : 'block';
+      } else {
+        imgCount.textContent = `В сетке: ${images.length} (в базе: ${dbImageMeta.length})`;
+        imgEmpty.textContent = 'Картинок пока нет. Добавьте файлы или вставьте из буфера.';
+        imgEmpty.style.display = images.length ? 'none' : 'block';
+      }
 
-      imgEmpty.textContent = imgOnlyDup.checked
-        ? 'Дубликатов не найдено. Снимите галочку «только дубликаты», чтобы увидеть все картинки.'
-        : 'Картинок пока нет. Добавьте файлы или вставьте из буфера.';
-      imgEmpty.style.display = shown ? 'none' : 'block';
+      const showLoadMore = !imgOnlyDup.checked && (archiveHasMore || archiveLoading);
+      imgLoadMoreWrap.style.display = showLoadMore ? 'block' : 'none';
+      if (showLoadMore) {
+        imgLoadMoreBtn.disabled = archiveLoading;
+        const loadedFromDb = images.filter(x => x.fromDb).length;
+        imgLoadMoreBtn.textContent = archiveLoading
+          ? 'Загрузка...'
+          : `Показать ещё (загружено ${loadedFromDb} из ${dbImageMeta.length})`;
+      }
+    }
+
+    async function loadArchivePage({ reset = false } = {}) {
+      if (imgShowTrash) return;
+      if (archiveLoading) return;
+
+      if (reset) {
+        archiveOffset = 0;
+        archiveHasMore = true;
+        images = images.filter(x => !x.fromDb);
+      }
+      if (!archiveHasMore) { renderImages(); return; }
+
+      archiveLoading = true;
+      updateImgCount();
+
+      const { data, error } = await db
+        .from('images')
+        .select('id, name, phash, thumb, width, height, added_by, created_at')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .range(archiveOffset, archiveOffset + IMG_PAGE_SIZE - 1);
+
+      archiveLoading = false;
+
+      if (error) {
+        console.warn('loadArchivePage error:', error.message);
+        renderImages();
+        return;
+      }
+
+      if (data) {
+        const existingRowIds = new Set(images.map(x => x.rowId).filter(Boolean));
+        data.forEach(r => thumbCache.set(r.id, r.thumb));
+        const newItems = data.filter(r => !existingRowIds.has(r.id)).map(rowToItem);
+        images = images.concat(newItems);
+        archiveOffset += data.length;
+        if (data.length < IMG_PAGE_SIZE) archiveHasMore = false;
+      } else {
+        archiveHasMore = false;
+      }
+
+      renderImages();
+    }
+
+    async function resetArchiveAndLoad() {
+      if (imgShowTrash) return;
+      await loadArchivePage({ reset: true });
     }
 
     function loadImageFile(file) {
@@ -1289,7 +1365,7 @@
       const THRESHOLD = Number(settings.threshold ?? 7);
 
       let best = null;
-      for (const row of dbImageHashes) {
+      for (const row of dbImageMeta) {
         if (item.rowId && row.id === item.rowId) continue;
         const d = hammingDistance(item.phash, row.phash);
         if (d <= THRESHOLD && (!best || d < best.distance)) {
@@ -1299,7 +1375,7 @@
             distance: d,
             similarity: Math.round((64 - d) / 64 * 100),
             name: row.name,
-            thumb: row.thumb,
+            thumb: thumbCache.get(row.id) || null,
             added_by: row.added_by || '—',
             created_at: row.created_at
           };
@@ -1327,9 +1403,23 @@
       return best;
     }
 
+    async function ensureDupThumb(dup) {
+      if (!dup || dup.type !== 'db' || dup.thumb || !dup.dbId) return dup;
+      const { data, error } = await db
+        .from('images')
+        .select('thumb')
+        .eq('id', dup.dbId)
+        .maybeSingle();
+      if (!error && data && data.thumb) {
+        dup.thumb = data.thumb;
+        thumbCache.set(dup.dbId, data.thumb);
+      }
+      return dup;
+    }
+
     async function saveImageHash(item) {
       if (item.saved) return;
-      const already = dbImageHashes.some(r => hammingDistance(r.phash, item.phash) <= 5);
+      const already = dbImageMeta.some(r => r.phash === item.phash);
       if (already) return;
 
       const { data, error } = await db
@@ -1342,7 +1432,7 @@
           height: item.height,
           added_by: settings.currentUser
         })
-        .select()
+        .select('id, name, phash, width, height, added_by, created_at')
         .maybeSingle();
 
       if (error) {
@@ -1350,13 +1440,14 @@
         return;
       }
       if (data) {
-        dbImageHashes.unshift(data);
+        dbImageMeta.unshift(data);
+        thumbCache.set(data.id, item.thumb);
         item.rowId = data.id;
         item.id = data.id;
         item.saved = true;
         item.added_by = data.added_by;
         item.created_at = data.created_at;
-        imgDbCount.textContent = dbImageHashes.length;
+        imgDbCount.textContent = dbImageMeta.length;
       }
     }
 
@@ -1365,7 +1456,8 @@
         alert('Сейчас открыта корзина. Переключитесь обратно к активным картинкам, чтобы добавлять новые.');
         return;
       }
-      if (!imgHashesLoaded) await loadImageHashes();
+      if (!imgMetaLoaded) await loadImageMeta();
+
       const list = Array.from(files).filter(f => f.type.startsWith('image/'));
       if (!list.length) return;
 
@@ -1377,6 +1469,7 @@
           const item = await loadImageFile(f);
           const dup = findDuplicate(item);
           item.duplicateInfo = dup;
+          if (dup) await ensureDupThumb(dup);
 
           if (dup) {
             images = images.filter(x => {
@@ -1384,17 +1477,28 @@
               if (x.phash && hammingDistance(x.phash, item.phash) <= 5) return false;
               return true;
             });
-          }
-
-          if (!dup) {
+          } else {
             await saveImageHash(item);
           }
+
+          if (item.rowId) images = images.filter(x => x.rowId !== item.rowId);
           images.unshift(item);
         } catch (e) {
           console.warn('Не удалось загрузить файл', f.name, e);
         }
       }
       renderImages();
+    }
+
+    async function recheckSessionDuplicates() {
+      for (const item of images) {
+        if (item.fromDb) continue;
+        const dup = findDuplicate(item);
+        item.duplicateInfo = dup;
+        if (dup) await ensureDupThumb(dup);
+      }
+      if (!imgShowTrash) renderImages();
+      else updateImgCount();
     }
 
     function renderImages() {
@@ -1481,9 +1585,10 @@
       if (btn.classList.contains('restore-img-btn')) {
         const { error } = await db.from('images').update({ deleted_at: null }).eq('id', id);
         if (error) { alert('Ошибка восстановления: ' + error.message); return; }
-        await loadImageHashes();
+        await loadImageMeta();
         await loadDeletedImages();
-        restoreGridFromDb();
+        if (imgShowTrash) renderImages();
+        else await resetArchiveAndLoad();
         return;
       }
 
@@ -1505,9 +1610,10 @@
         if (!confirm('Переместить картинку в корзину? Она перестанет считаться дубликатом.')) return;
         const { error } = await db.from('images').update({ deleted_at: new Date().toISOString() }).eq('id', item.rowId);
         if (error) { alert('Ошибка удаления: ' + error.message); return; }
-        dbImageHashes = dbImageHashes.filter(r => r.id !== item.rowId);
-        images = images.filter(x => x.id !== id);
-        imgDbCount.textContent = dbImageHashes.length;
+        dbImageMeta = dbImageMeta.filter(r => r.id !== item.rowId);
+        thumbCache.delete(item.rowId);
+        images = images.filter(x => x.id !== id && x.rowId !== item.rowId);
+        imgDbCount.textContent = dbImageMeta.length;
         await loadDeletedImages();
         renderImages();
         return;
@@ -1515,10 +1621,15 @@
 
       const dbId = item.duplicateInfo && item.duplicateInfo.dbId;
       images = images.filter(x => x.id !== id);
-      if (dbId) {
-        const row = dbImageHashes.find(r => r.id === dbId);
-        if (row && !images.some(x => x.rowId === row.id)) {
-          images.unshift(rowToItem(row));
+      if (dbId && !images.some(x => x.rowId === dbId)) {
+        const { data } = await db
+          .from('images')
+          .select('id, name, phash, thumb, width, height, added_by, created_at')
+          .eq('id', dbId)
+          .maybeSingle();
+        if (data) {
+          thumbCache.set(data.id, data.thumb);
+          images.unshift(rowToItem(data));
         }
       }
       renderImages();
@@ -1569,31 +1680,28 @@
     imgTrashToggle.addEventListener('click', async () => {
       imgShowTrash = !imgShowTrash;
       imgTrashToggle.classList.toggle('btn-primary', imgShowTrash);
-      if (imgShowTrash) await loadDeletedImages();
-      renderImages();
+      if (imgShowTrash) {
+        await loadDeletedImages();
+        renderImages();
+      } else {
+        await loadDeletedImages();
+        await resetArchiveAndLoad();
+      }
+    });
+
+    imgLoadMoreBtn.addEventListener('click', () => {
+      loadArchivePage();
     });
 
     refreshHashesBtn.addEventListener('click', async () => {
-      await loadImageHashes();
+      await loadImageMeta();
       await loadDeletedImages();
       if (imgShowTrash) { renderImages(); return; }
-
-      const existingRowIds = new Set(images.map(x => x.rowId).filter(Boolean));
-      const existingPhashes = images.map(x => x.phash).filter(Boolean);
-
-      const newItems = dbImageHashes
-        .filter(row => !existingRowIds.has(row.id) && !existingPhashes.some(p => hammingDistance(p, row.phash) <= 5))
-        .map(rowToItem);
-
-      if (newItems.length) images = images.concat(newItems);
-
-      images.forEach(item => {
-        if (!item.fromDb) item.duplicateInfo = findDuplicate(item);
-      });
-      renderImages();
+      await resetArchiveAndLoad();
+      await recheckSessionDuplicates();
     });
 
-    // ================= НАСТРОЙКИ И СТАТИСТИКА БАЗЫ =================
+    // ================= НАСТРОЙКИ И СТАТИСТИКА =================
     const modal = document.getElementById('settingsModal');
     const cfgTitle = document.getElementById('cfgTitle');
     const cfgSubtitle = document.getElementById('cfgSubtitle');
@@ -1617,18 +1725,18 @@
     function estimateDbUsage() {
       const activeLinks = allLinks.filter(x => !x.deleted_at).length;
       const trashLinks = allLinks.filter(x => !!x.deleted_at).length;
-      const activeImgs = dbImageHashes.length;
+      const activeImgs = dbImageMeta.length;
       const trashImgs = deletedImages.length;
 
-      let thumbBytes = 0;
-      dbImageHashes.forEach(r => {
-        if (r.thumb) thumbBytes += Math.round(r.thumb.length * 0.75);
-      });
-      deletedImages.forEach(r => {
-        if (r.thumb) thumbBytes += Math.round(r.thumb.length * 0.75);
-      });
+      const thumbs = [...thumbCache.values()];
+      const avgThumbBytes = thumbs.length
+        ? thumbs.reduce((s, t) => s + Math.round((t || '').length * 0.75), 0) / thumbs.length
+        : 3000;
 
-      // Оценка накладных расходов строк
+      let trashThumbBytes = 0;
+      deletedImages.forEach(r => { if (r.thumb) trashThumbBytes += Math.round(r.thumb.length * 0.75); });
+
+      const thumbBytes = activeImgs * avgThumbBytes + trashThumbBytes;
       const linksBytes = (activeLinks + trashLinks) * 350;
       const imgOverhead = (activeImgs + trashImgs) * 250;
       const totalBytes = thumbBytes + linksBytes + imgOverhead;
@@ -1647,7 +1755,7 @@
     async function refreshDbStats() {
       dbStatsContent.textContent = 'Подсчёт...';
       if (!allLinks.length) await loadLinks();
-      if (!imgHashesLoaded) await loadImageHashes();
+      if (!imgMetaLoaded) await loadImageMeta();
       await loadDeletedImages();
       estimateDbUsage();
     }
@@ -1679,11 +1787,7 @@
       applySettings();
       render();
 
-      // Пересчитать дубликаты для текущих новых картинок с учётом новой чувствительности
-      images.forEach(item => {
-        if (!item.fromDb) item.duplicateInfo = findDuplicate(item);
-      });
-      if (!imgShowTrash) renderImages();
+      recheckSessionDuplicates();
 
       modal.classList.remove('open');
     });
@@ -1702,25 +1806,82 @@
       showMessage('Список обновлён.', 'ok');
     });
 
+    // ================= REALTIME =================
+    let linksRealtimeTimer = null;
+    let imagesRealtimeTimer = null;
+
+    function scheduleLinksRealtime() {
+      clearTimeout(linksRealtimeTimer);
+      linksRealtimeTimer = setTimeout(() => {
+        if (editingLock) { pendingLinksReload = true; return; }
+        loadLinks();
+      }, 250);
+    }
+
+    async function handleImagesRealtime() {
+      const prevMetaIds = new Set(dbImageMeta.map(r => r.id));
+      await loadImageMeta();
+      await loadDeletedImages();
+
+      if (imgShowTrash) {
+        renderImages();
+        return;
+      }
+
+      const activeIds = new Set(dbImageMeta.map(r => r.id));
+      const beforeLen = images.length;
+      images = images.filter(x => !x.rowId || activeIds.has(x.rowId));
+      let changed = images.length !== beforeLen;
+
+      const newIds = dbImageMeta.map(r => r.id).filter(id => !prevMetaIds.has(id));
+      const toFetchIds = newIds.filter(id => !images.some(x => x.rowId === id)).slice(0, 50);
+
+      if (toFetchIds.length) {
+        const { data, error } = await db
+          .from('images')
+          .select('id, name, phash, thumb, width, height, added_by, created_at')
+          .in('id', toFetchIds);
+
+        if (!error && data) {
+          data.forEach(r => {
+            thumbCache.set(r.id, r.thumb);
+            if (!images.some(x => x.rowId === r.id)) {
+              images.unshift(rowToItem(r));
+              changed = true;
+            }
+          });
+        }
+      }
+
+      if (changed) renderImages(); else updateImgCount();
+    }
+
+    function scheduleImagesRealtime() {
+      clearTimeout(imagesRealtimeTimer);
+      imagesRealtimeTimer = setTimeout(() => { handleImagesRealtime(); }, 400);
+    }
+
+    function setupRealtime() {
+      db.channel('rt-links')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'links' }, () => scheduleLinksRealtime())
+        .subscribe();
+
+      db.channel('rt-images')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'images' }, () => scheduleImagesRealtime())
+        .subscribe();
+    }
+
     async function init() {
       applySettings();
       await loadLinks();
-      await loadImageHashes();
+      await loadImageMeta();
       await loadDeletedImages();
-      restoreGridFromDb();
+      await resetArchiveAndLoad();
       updateImgCount();
+      setupRealtime();
     }
 
     init();
-
-    setInterval(() => {
-      if (currentTab === 'links' && !editingLock &&
-          document.activeElement.tagName !== 'INPUT' &&
-          document.activeElement.tagName !== 'TEXTAREA' &&
-          document.activeElement.tagName !== 'SELECT') {
-        loadLinks();
-      }
-    }, 12000);
   </script>
 </body>
 </html>
