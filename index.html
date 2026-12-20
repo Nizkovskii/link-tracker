@@ -362,7 +362,66 @@
       font-size: 12px;
       border-radius: 7px;
     }
-
+/* Вкладка картинок: бейджи и блок дубликата */
+    .img-stage { position: relative; }
+    .img-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+      z-index: 2;
+    }
+    .badge-ok {
+      background: rgba(16,185,129,.18);
+      border: 1px solid rgba(16,185,129,.55);
+      color: #10b981;
+    }
+    .badge-dup {
+      background: rgba(245,158,11,.2);
+      border: 1px solid rgba(245,158,11,.65);
+      color: #f59e0b;
+    }
+    .img-card.is-dup {
+      border-color: rgba(245,158,11,.6);
+    }
+    .dup-box {
+      padding: 10px 12px;
+      background: rgba(245,158,11,.12);
+      border-top: 1px solid rgba(245,158,11,.45);
+      color: var(--warn);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .dup-box-row { display: flex; gap: 10px; align-items: flex-start; }
+    .dup-thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid rgba(245,158,11,.4);
+      flex-shrink: 0;
+      background: var(--panel-2);
+    }
+    .dup-box-text { min-width: 0; }
+    .dup-name {
+      color: var(--text);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 190px;
+    }
+    .db-counter {
+      color: var(--muted);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
     /* Модалка настроек */
     .modal-backdrop {
       position: fixed;
@@ -503,17 +562,22 @@
       </div>
     </div>
 
-    <!-- ================= ВКЛАДКА КАРТИНКИ ================= -->
+<!-- ================= ВКЛАДКА КАРТИНКИ ================= -->
     <div class="tab-pane" id="tab-images">
       <div class="dropzone" id="dropzone">
         <h3>Перетащите картинки сюда или нажмите для выбора</h3>
-        <p>Можно выбрать сразу много файлов. Также работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b></p>
+        <p>Можно выбрать сразу много файлов. Также работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b>. Дубликаты проверяются автоматически по базе.</p>
         <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
       </div>
 
       <div class="img-toolbar">
         <div class="img-toolbar-left">
           <span id="imgCount" style="color:var(--muted);font-size:13px;">Картинок: 0</span>
+          <span class="db-counter">В базе: <b id="imgDbCount">…</b></span>
+          <label class="db-counter" style="cursor:pointer;user-select:none;">
+            <input type="checkbox" id="imgOnlyDup" style="accent-color: var(--accent);"> только дубликаты
+          </label>
+          <button id="refreshHashesBtn" title="Перечитать отпечатки из базы">🔄 База</button>
         </div>
         <div class="img-toolbar-right">
           <button id="flipAllHBtn">↔ Отзеркалить все</button>
@@ -528,7 +592,6 @@
       <div class="img-grid" id="imgGrid"></div>
       <div class="empty" id="imgEmpty" style="display:block;">Картинок пока нет. Добавьте файлы или вставьте из буфера.</div>
     </div>
-  </div>
 
   <!-- Модалка настроек -->
   <div class="modal-backdrop" id="settingsModal">
@@ -910,18 +973,104 @@
       a.click();
     });
 
-    // ================= ЛОГИКА КАРТИНОК =================
+   // ================= ЛОГИКА КАРТИНОК =================
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const imgGrid = document.getElementById('imgGrid');
     const imgEmpty = document.getElementById('imgEmpty');
     const imgCount = document.getElementById('imgCount');
+    const imgDbCount = document.getElementById('imgDbCount');
+    const imgOnlyDup = document.getElementById('imgOnlyDup');
+    const refreshHashesBtn = document.getElementById('refreshHashesBtn');
 
-    let images = []; // { id, name, type, img, url, flipX, flipY, rot }
+    let images = [];
+    let dbImageHashes = [];
+    let imgHashesLoaded = false;
+
+    // ----- Перцептивный хэш dHash (64-bit) -----
+    function computeDHash(img) {
+      const w = 9, h = 8;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+
+      const gray = [];
+      for (let i = 0; i < w * h; i++) {
+        const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+        gray.push(0.299 * r + 0.587 * g + 0.114 * b);
+      }
+
+      let bits = '';
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w - 1; x++) {
+          const left = gray[y * w + x];
+          const right = gray[y * w + x + 1];
+          bits += left > right ? '1' : '0';
+        }
+      }
+
+      let hex = '';
+      for (let i = 0; i < 64; i += 4) {
+        hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+      }
+      return hex;
+    }
+
+    function hammingDistance(hex1, hex2) {
+      if (!hex1 || !hex2 || hex1.length !== hex2.length) return 999;
+      let dist = 0;
+      for (let i = 0; i < hex1.length; i++) {
+        const a = parseInt(hex1[i], 16);
+        const b = parseInt(hex2[i], 16);
+        let xor = a ^ b;
+        while (xor) {
+          dist += xor & 1;
+          xor >>= 1;
+        }
+      }
+      return dist;
+    }
+
+    function makeThumb(img, size = 160) {
+      const ratio = img.naturalWidth / img.naturalHeight;
+      const w = ratio >= 1 ? size : Math.round(size * ratio);
+      const h = ratio >= 1 ? Math.round(size / ratio) : size;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      return canvas.toDataURL('image/jpeg', 0.65);
+    }
+
+    async function loadImageHashes() {
+      const { data, error } = await db
+        .from('images')
+        .select('id, name, phash, thumb, added_by, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        imgDbCount.textContent = 'ошибка';
+        console.warn('loadImageHashes error:', error.message);
+        return;
+      }
+      dbImageHashes = data || [];
+      imgHashesLoaded = true;
+      imgDbCount.textContent = dbImageHashes.length;
+    }
 
     function updateImgCount() {
-      imgCount.textContent = `Картинок: ${images.length}`;
-      imgEmpty.style.display = images.length ? 'none' : 'block';
+      const shown = imgOnlyDup.checked ? images.filter(x => x.duplicateInfo).length : images.length;
+      imgCount.textContent = imgOnlyDup.checked
+        ? `Показано: ${shown} из ${images.length}`
+        : `Картинок: ${images.length}`;
+
+      imgEmpty.textContent = imgOnlyDup.checked
+        ? 'Дубликатов не найдено. Снимите галочку «только дубликаты», чтобы увидеть все картинки.'
+        : 'Картинок пока нет. Добавьте файлы или вставьте из буфера.';
+      imgEmpty.style.display = shown ? 'none' : 'block';
     }
 
     function loadImageFile(file) {
@@ -930,6 +1079,8 @@
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
+            const phash = computeDHash(img);
+            const thumb = makeThumb(img);
             resolve({
               id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
               name: file.name || `image-${Date.now()}.png`,
@@ -938,7 +1089,11 @@
               url: reader.result,
               flipX: false,
               flipY: false,
-              rot: 0
+              rot: 0,
+              phash,
+              thumb,
+              duplicateInfo: null,
+              saved: false
             });
           };
           img.onerror = reject;
@@ -949,13 +1104,91 @@
       });
     }
 
+    function findDuplicate(item) {
+      const THRESHOLD = 7; // 0..64; 7 ≈ 89% схожести
+
+      // Сначала в базе
+      let best = null;
+      for (const row of dbImageHashes) {
+        const d = hammingDistance(item.phash, row.phash);
+        if (d <= THRESHOLD && (!best || d < best.distance)) {
+          best = {
+            type: 'db',
+            distance: d,
+            similarity: Math.round((64 - d) / 64 * 100),
+            name: row.name,
+            thumb: row.thumb,
+            added_by: row.added_by || '—',
+            created_at: row.created_at
+          };
+        }
+      }
+
+      // Затем среди уже добавленных в этой сессии
+      for (const other of images) {
+        if (!other.phash || other.id === item.id) continue;
+        const d = hammingDistance(item.phash, other.phash);
+        if (d <= THRESHOLD && (!best || d < best.distance)) {
+          best = {
+            type: 'local',
+            distance: d,
+            similarity: Math.round((64 - d) / 64 * 100),
+            name: other.name,
+            thumb: other.thumb || other.url,
+            added_by: 'в этой сессии',
+            created_at: new Date().toISOString()
+          };
+        }
+      }
+
+      return best;
+    }
+
+    async function saveImageHash(item) {
+      if (item.saved) return;
+      const already = dbImageHashes.some(r => hammingDistance(r.phash, item.phash) <= 5);
+      if (already) return;
+
+      const { data, error } = await db
+        .from('images')
+        .insert({
+          name: item.name,
+          phash: item.phash,
+          thumb: item.thumb,
+          added_by: settings.currentUser
+        })
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        console.warn('saveImageHash error:', error.message);
+        return;
+      }
+      if (data) {
+        dbImageHashes.unshift(data);
+        item.saved = true;
+        imgDbCount.textContent = dbImageHashes.length;
+      }
+    }
+
     async function addFiles(files) {
+      if (!imgHashesLoaded) await loadImageHashes();
       const list = Array.from(files).filter(f => f.type.startsWith('image/'));
+      if (!list.length) return;
+
+      let i = 0;
       for (const f of list) {
+        i++;
+        imgCount.textContent = `Обработка ${i}/${list.length}...`;
         try {
           const item = await loadImageFile(f);
+          const dup = findDuplicate(item);
+          item.duplicateInfo = dup;
           images.push(item);
-        } catch (e) { console.warn('Не удалось загрузить файл', f.name); }
+          if (!dup) await saveImageHash(item);
+        } catch (e) {
+          console.warn('Не удалось загрузить файл', f.name, e);
+        }
       }
       renderImages();
     }
@@ -965,15 +1198,37 @@
     }
 
     function renderImages() {
+      const list = imgOnlyDup.checked ? images.filter(x => x.duplicateInfo) : images;
       updateImgCount();
       imgGrid.innerHTML = '';
-      images.forEach(item => {
+
+      list.forEach(item => {
         const card = document.createElement('div');
-        card.className = 'img-card';
+        const dup = item.duplicateInfo;
+        card.className = 'img-card' + (dup ? ' is-dup' : '');
+
+        const dupHtml = dup ? `
+          <div class="dup-box">
+            <div class="dup-box-row">
+              ${dup.thumb ? `<img class="dup-thumb" src="${dup.thumb}" alt="">` : ''}
+              <div class="dup-box-text">
+                <div><b>Совпадение ${dup.similarity}%</b> (${dup.type === 'db' ? 'из базы' : 'в этой партии'})</div>
+                <div class="dup-name" title="${escapeHtml(dup.name || '')}">${escapeHtml(dup.name || 'без имени')}</div>
+                <div>Добавил: ${escapeHtml(dup.added_by || '—')}</div>
+                <div>${new Date(dup.created_at).toLocaleString()}</div>
+              </div>
+            </div>
+          </div>
+        ` : '';
+
         card.innerHTML = `
           <div class="img-stage">
+            <span class="img-badge ${dup ? 'badge-dup' : 'badge-ok'}">
+              ${dup ? '⚠️ Дубликат ' + dup.similarity + '%' : '✅ Уникально'}
+            </span>
             <img src="${item.url}" style="${imgTransformStyle(item)}" alt="">
           </div>
+          ${dupHtml}
           <div class="img-info">
             <span class="img-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
             <span>${item.img.naturalWidth}×${item.img.naturalHeight}</span>
@@ -1009,14 +1264,12 @@
       renderImages();
     });
 
-    // Загрузка через кнопку / клик по зоне
     dropzone.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', (e) => {
       addFiles(e.target.files);
       fileInput.value = '';
     });
 
-    // Drag & Drop
     ['dragenter', 'dragover'].forEach(ev => {
       dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
     });
@@ -1027,11 +1280,9 @@
       if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
     });
 
-    // Защита от случайного открытия файла в браузере, если промахнулись мимо зоны
     window.addEventListener('dragover', e => e.preventDefault());
     window.addEventListener('drop', e => e.preventDefault());
 
-    // Вставка из буфера (Ctrl+V / Cmd+V) на вкладке картинок
     window.addEventListener('paste', (e) => {
       if (currentTab !== 'images') return;
       if (document.getElementById('settingsModal').classList.contains('open')) return;
@@ -1053,7 +1304,13 @@
       }
     });
 
-    // Массовые операции
+    imgOnlyDup.addEventListener('change', renderImages);
+    refreshHashesBtn.addEventListener('click', async () => {
+      await loadImageHashes();
+      images.forEach(item => { item.duplicateInfo = findDuplicate(item); });
+      renderImages();
+    });
+
     document.getElementById('flipAllHBtn').addEventListener('click', () => {
       images.forEach(i => i.flipX = !i.flipX);
       renderImages();
@@ -1188,8 +1445,9 @@
       showMessage('Список обновлён.', 'ok');
     });
 
-    applySettings();
+applySettings();
     loadLinks();
+    loadImageHashes();
     updateImgCount();
 
     setInterval(() => {
