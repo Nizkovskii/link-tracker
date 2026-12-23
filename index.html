@@ -77,6 +77,7 @@
 
     .tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 18px;
       border-bottom: 1px solid var(--border);
@@ -472,6 +473,150 @@
       line-height: 1.6;
     }
     .db-stats-box b { color: var(--text); }
+
+    /* ================= ПРОВЕРКА УНИКАЛЬНОСТИ ================= */
+    .uniq-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 12px; }
+    .uniq-head h3 { margin: 0 0 4px; font-size: 16px; }
+    .uniq-head p { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .uniq-banner {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 14px 16px; border-radius: 12px;
+      border: 1px solid rgba(245,158,11,.45);
+      background: rgba(245,158,11,.1);
+      font-size: 13px; line-height: 1.55; margin-bottom: 16px;
+    }
+    .uniq-banner ol { margin: 8px 0 10px 18px; padding: 0; }
+    .uniq-banner li { margin-bottom: 3px; }
+    .uniq-banner a { color: var(--accent); }
+    .uniq-banner code {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 5px; padding: 1px 5px; font-size: 12px;
+    }
+    .uniq-banner .uniq-banner-icon { font-size: 20px; line-height: 1; }
+
+    .uniq-url-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .uniq-url-row input {
+      flex: 1 1 240px; min-width: 0;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px;
+    }
+
+    .uniq-result {
+      display: grid; grid-template-columns: 180px 1fr;
+      gap: 16px; align-items: start;
+    }
+    .uniq-preview {
+      width: 100%; height: 150px; object-fit: contain;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: repeating-conic-gradient(var(--panel-2) 0% 25%, var(--panel) 0% 50%) 50% / 18px 18px;
+      padding: 4px;
+    }
+    .uniq-meta { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; word-break: break-word; }
+    .uniq-meta b { color: var(--text); }
+
+    .uniq-verdict-wrap { min-width: 0; }
+    .uniq-verdict-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .uniq-badge {
+      padding: 9px 18px; border-radius: 999px;
+      font-weight: 800; font-size: 14px; letter-spacing: .03em;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+      white-space: nowrap;
+    }
+    .uniq-badge.is-pending { color: var(--muted); }
+    .uniq-badge.is-unique { color: #10b981; border-color: rgba(16,185,129,.6); background: rgba(16,185,129,.14); }
+    .uniq-badge.is-copies { color: #f59e0b; border-color: rgba(245,158,11,.65); background: rgba(245,158,11,.14); }
+    .uniq-badge.is-unknown { color: var(--muted); border-color: var(--border); background: var(--panel-2); }
+    .uniq-badge.is-error { color: var(--danger); border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.12); }
+    .uniq-verdict-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+    .uniq-verdict-text .muted { color: var(--muted); }
+
+    .uniq-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .uniq-chip {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .uniq-chip.is-ok { color: #10b981; border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.1); }
+    .uniq-chip.is-bad { color: #f59e0b; border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.1); }
+    .uniq-chip.is-err { color: var(--danger); border-color: rgba(239,68,68,.45); }
+
+    .uniq-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+    .uniq-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    .uniq-panel {
+      display: flex; flex-direction: column;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .uniq-panel-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .uniq-panel-title { font-weight: 700; font-size: 13px; white-space: nowrap; }
+    .uniq-panel-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .uniq-panel-dot.is-ok { background: #10b981; }
+    .uniq-panel-dot.is-bad { background: #f59e0b; }
+    .uniq-panel-dot.is-err { background: var(--danger); }
+    .uniq-panel-note {
+      flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .uniq-mini {
+      font-size: 11.5px; padding: 4px 8px; border-radius: 7px;
+      text-decoration: none; color: var(--text);
+      background: var(--panel); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .uniq-mini:hover { border-color: var(--accent); }
+    .uniq-panel-body { position: relative; height: 62vh; min-height: 440px; max-height: 820px; background: var(--panel); }
+    .uniq-panel-body iframe {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      border: 0; background: #fff;
+    }
+    .uniq-stub {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; padding: 24px; text-align: center;
+      color: var(--muted); font-size: 13px; line-height: 1.55;
+      background: var(--panel);
+    }
+    .uniq-stub b { color: var(--text); }
+    .uniq-stub .uniq-spinner {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 3px solid var(--border); border-top-color: var(--accent);
+      animation: uqspin .8s linear infinite;
+    }
+    @keyframes uqspin { to { transform: rotate(360deg); } }
+
+    .uniq-history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .uniq-history-head h3 { margin: 0; font-size: 15px; }
+    .uniq-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .uniq-hist-item {
+      display: flex; gap: 10px; align-items: center;
+      padding: 9px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--panel-2); cursor: pointer; text-align: left;
+      color: var(--text); font: inherit;
+    }
+    .uniq-hist-item:hover { border-color: var(--accent); }
+    .uniq-hist-thumb {
+      width: 46px; height: 46px; border-radius: 7px; object-fit: cover;
+      background: var(--panel); flex-shrink: 0;
+    }
+    .uniq-hist-body { min-width: 0; flex: 1; }
+    .uniq-hist-name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .uniq-hist-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .uniq-hist-verdict { font-size: 11px; font-weight: 700; margin-top: 3px; }
+    .uniq-hist-verdict.is-unique { color: #10b981; }
+    .uniq-hist-verdict.is-copies { color: #f59e0b; }
+    .uniq-hist-verdict.is-unknown { color: var(--muted); }
+
+    @media (max-width: 900px) {
+      .uniq-result { grid-template-columns: 1fr; }
+      .uniq-preview { height: 190px; }
+      .uniq-panels { grid-template-columns: 1fr; }
+      .uniq-panel-body { height: 70vh; }
+    }
   </style>
 </head>
 <body>
@@ -495,6 +640,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="links">📋 Ссылки</button>
       <button class="tab-btn" data-tab="images">🖼 Проверка картинок</button>
+      <button class="tab-btn" data-tab="uniq">🔍 Уникальность</button>
     </div>
 
     <!-- ================= ВКЛАДКА ССЫЛКИ ================= -->
@@ -588,6 +734,107 @@
         <button id="imgLoadMoreBtn">Показать ещё</button>
       </div>
     </div>
+
+    <!-- ================= ВКЛАДКА УНИКАЛЬНОСТИ ================= -->
+    <div class="tab-pane" id="tab-uniq">
+      <div class="uniq-banner" id="uniqBanner">
+        <div class="uniq-banner-icon">🧩</div>
+        <div>
+          <b>Чтобы проверять файлы с компьютера, нужно расширение.</b>
+          <div>Сайт статический — он не может сам отправить файл в Яндекс и Google. Расширение делает это за него и показывает обе выдачи прямо здесь, в двух панелях.</div>
+          <ol>
+            <li>Скачайте архив проекта: <a href="https://github.com/Nizkovskii/link-tracker/archive/refs/heads/main.zip" target="_blank" rel="noopener">link-tracker.zip</a> и распакуйте его.</li>
+            <li>Откройте <code>chrome://extensions</code> (или <code>edge://extensions</code>).</li>
+            <li>Включите «Режим разработчика» и нажмите «Загрузить распакованное расширение».</li>
+            <li>Выберите папку <code>extension</code> из архива и обновите эту страницу.</li>
+          </ol>
+          <div>Без расширения тоже можно: вставьте ссылку на картинку, которая уже есть в интернете, — этот режим работает всегда.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="uniq-head">
+          <div>
+            <h3>Проверка на уникальность</h3>
+            <p>Перетащите картинку — Яндекс и Google откроются рядом. Если копии есть, будет видно сразу.</p>
+          </div>
+          <span class="uniq-chip" id="uniqExtStatus">Проверяю расширение…</span>
+        </div>
+
+        <div class="dropzone" id="uniqDropzone">
+          <h3>Перетащите картинку сюда</h3>
+          <p>Или нажмите, чтобы выбрать файл. Работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b>.</p>
+          <input type="file" id="uniqFileInput" accept="image/*" style="display:none;">
+        </div>
+
+        <div class="uniq-url-row">
+          <input type="text" id="uniqUrlInput" placeholder="…или вставьте ссылку на картинку (https://...)" autocomplete="off">
+          <button id="uniqUrlBtn">Проверить ссылку</button>
+        </div>
+      </div>
+
+      <div class="card" id="uniqResultCard" style="display:none;">
+        <div class="uniq-result">
+          <div>
+            <img class="uniq-preview" id="uniqPreview" alt="">
+            <div class="uniq-meta" id="uniqMeta"></div>
+          </div>
+          <div class="uniq-verdict-wrap">
+            <div class="uniq-verdict-row">
+              <div class="uniq-badge is-pending" id="uniqBadge">Проверяю…</div>
+              <div class="uniq-verdict-text" id="uniqVerdictText"></div>
+            </div>
+            <div class="uniq-chips">
+              <span class="uniq-chip" id="uniqChipYandex">Яндекс: —</span>
+              <span class="uniq-chip" id="uniqChipGoogle">Google: —</span>
+            </div>
+            <div class="uniq-actions">
+              <button id="uniqOpenBoth">Открыть оба в окнах</button>
+              <button id="uniqRepeat">↻ Проверить заново</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="uniq-panels">
+          <section class="uniq-panel">
+            <div class="uniq-panel-head">
+              <span class="uniq-panel-dot" id="uniqYandexDot"></span>
+              <span class="uniq-panel-title">Яндекс</span>
+              <span class="uniq-panel-note" id="uniqYandexNote"></span>
+              <button class="uniq-mini" id="uniqYandexReload" title="Перезагрузить панель">⟳</button>
+              <a class="uniq-mini" id="uniqYandexOpen" href="#" target="_blank" rel="noopener" style="display:none;">открыть ↗</a>
+            </div>
+            <div class="uniq-panel-body">
+              <div class="uniq-stub" id="uniqYandexStub">Здесь появится выдача Яндекса</div>
+              <iframe id="uniqYandexFrame" title="Яндекс" hidden></iframe>
+            </div>
+          </section>
+
+          <section class="uniq-panel">
+            <div class="uniq-panel-head">
+              <span class="uniq-panel-dot" id="uniqGoogleDot"></span>
+              <span class="uniq-panel-title">Google</span>
+              <span class="uniq-panel-note" id="uniqGoogleNote"></span>
+              <button class="uniq-mini" id="uniqGoogleReload" title="Перезагрузить панель">⟳</button>
+              <a class="uniq-mini" id="uniqGoogleOpen" href="#" target="_blank" rel="noopener" style="display:none;">открыть ↗</a>
+            </div>
+            <div class="uniq-panel-body">
+              <div class="uniq-stub" id="uniqGoogleStub">Здесь появится выдача Google</div>
+              <iframe id="uniqGoogleFrame" title="Google" hidden></iframe>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="uniq-history-head">
+          <h3>История проверок</h3>
+          <button id="uniqHistoryClear">Очистить</button>
+        </div>
+        <div class="uniq-history" id="uniqHistory"></div>
+        <div class="empty" id="uniqHistoryEmpty">Пока пусто. Проверьте первую картинку.</div>
+      </div>
+    </div>
   </div>
 
   <!-- Модалка настроек -->
@@ -670,6 +917,7 @@
         document.getElementById('whoBox').style.display = currentTab === 'links' ? 'flex' : 'none';
         if (currentTab === 'links') loadLinks();
         if (currentTab === 'images') updateImgCount();
+        if (currentTab === 'uniq') uniqInit();
       });
     });
 
@@ -1806,6 +2054,966 @@
       loadLinks();
       showMessage('Список обновлён.', 'ok');
     });
+
+    // ================= ПРОВЕРКА УНИКАЛЬНОСТИ (Яндекс + Google) =================
+    const UQ_PAGE_SRC = 'img-uniq-page';
+    const UQ_EXT_SRC = 'img-uniq-ext';
+    const UQ_HIST_KEY = 'lt_uniq_history';
+    const UQ_HIST_MAX = 30;
+
+    const uqEl = {
+      banner: document.getElementById('uniqBanner'),
+      extStatus: document.getElementById('uniqExtStatus'),
+      dropzone: document.getElementById('uniqDropzone'),
+      fileInput: document.getElementById('uniqFileInput'),
+      urlInput: document.getElementById('uniqUrlInput'),
+      urlBtn: document.getElementById('uniqUrlBtn'),
+      resultCard: document.getElementById('uniqResultCard'),
+      preview: document.getElementById('uniqPreview'),
+      meta: document.getElementById('uniqMeta'),
+      badge: document.getElementById('uniqBadge'),
+      text: document.getElementById('uniqVerdictText'),
+      chipYandex: document.getElementById('uniqChipYandex'),
+      chipGoogle: document.getElementById('uniqChipGoogle'),
+      openBoth: document.getElementById('uniqOpenBoth'),
+      repeat: document.getElementById('uniqRepeat'),
+      history: document.getElementById('uniqHistory'),
+      historyEmpty: document.getElementById('uniqHistoryEmpty'),
+      historyClear: document.getElementById('uniqHistoryClear'),
+      panels: {
+        yandex: {
+          dot: document.getElementById('uniqYandexDot'),
+          note: document.getElementById('uniqYandexNote'),
+          frame: document.getElementById('uniqYandexFrame'),
+          stub: document.getElementById('uniqYandexStub'),
+          open: document.getElementById('uniqYandexOpen'),
+          reload: document.getElementById('uniqYandexReload')
+        },
+        google: {
+          dot: document.getElementById('uniqGoogleDot'),
+          note: document.getElementById('uniqGoogleNote'),
+          frame: document.getElementById('uniqGoogleFrame'),
+          stub: document.getElementById('uniqGoogleStub'),
+          open: document.getElementById('uniqGoogleOpen'),
+          reload: document.getElementById('uniqGoogleReload')
+        }
+      }
+    };
+
+    const uq = {
+      inited: false,
+      ext: false,
+      extVersion: '',
+      reqSeq: 0,
+      cur: null,
+      timer: null,
+      history: []
+    };
+
+    function uniqInit() {
+      if (uq.inited) return;
+      uq.inited = true;
+      uq.history = uniqLoadHistory();
+      uniqBind();
+      uniqRenderHistory();
+      uniqPingExt(0);
+    }
+
+    function uniqPingExt(attempt) {
+      window.postMessage({ source: UQ_PAGE_SRC, type: 'hello' }, '*');
+      if (attempt >= 6) uniqSetExtStatus(true);
+      if (attempt < 10) {
+        setTimeout(() => { if (!uq.ext) uniqPingExt(attempt + 1); }, 500);
+      }
+    }
+
+    function uniqSetExtStatus(final) {
+      if (!uqEl.extStatus) return;
+      if (uq.ext) {
+        uqEl.extStatus.textContent = 'Расширение подключено · v' + (uq.extVersion || '1.0.0');
+        uqEl.extStatus.className = 'uniq-chip is-ok';
+        uqEl.banner.style.display = 'none';
+        return;
+      }
+      if (!final) return;
+      uqEl.extStatus.textContent = 'Расширение не найдено';
+      uqEl.extStatus.className = 'uniq-chip is-bad';
+      uqEl.banner.style.display = 'flex';
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.source !== window) return;
+      const d = event.data;
+      if (!d || d.source !== UQ_EXT_SRC) return;
+
+      if (d.type === 'hello') {
+        if (!uq.ext) {
+          uq.ext = true;
+          uq.extVersion = d.version || '';
+          uniqSetExtStatus();
+        }
+        return;
+      }
+      if (d.type === 'check-result') { uniqOnCheckResult(d); return; }
+      if (d.type === 'verdict') { uniqOnVerdict(d); }
+    });
+
+    function uniqBind() {
+      uqEl.dropzone.addEventListener('click', () => uqEl.fileInput.click());
+
+      uqEl.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        uqEl.fileInput.value = '';
+        if (file) uniqHandleFile(file);
+      });
+
+      ['dragenter', 'dragover'].forEach(ev => {
+        uqEl.dropzone.addEventListener(ev, (e) => { e.preventDefault(); uqEl.dropzone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(ev => {
+        uqEl.dropzone.addEventListener(ev, (e) => { e.preventDefault(); uqEl.dropzone.classList.remove('dragover'); });
+      });
+      uqEl.dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) uniqHandleFile(file);
+      });
+
+      uqEl.urlBtn.addEventListener('click', () => uniqCheckUrl(uqEl.urlInput.value));
+      uqEl.urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') uniqCheckUrl(uqEl.urlInput.value);
+      });
+
+      uqEl.repeat.addEventListener('click', () => {
+        if (!uq.cur) return;
+        if (uq.cur.source === 'url' && uq.cur.sourceUrl) {
+          uniqCheckUrl(uq.cur.sourceUrl, true);
+          return;
+        }
+        if (!uq.cur.dataUrl) {
+          uniqToast('Файл не сохранён в истории — перетащите его снова.');
+          return;
+        }
+        uniqSendCheck();
+      });
+
+      uqEl.openBoth.addEventListener('click', uniqOpenBoth);
+
+      ['yandex', 'google'].forEach(engine => {
+        const p = uqEl.panels[engine];
+        p.reload.addEventListener('click', () => {
+          const src = p.frame.getAttribute('src');
+          if (!src) return;
+          if (uq.cur && uq.cur[engine]) {
+            if (engine === 'google') {
+              uq.cur[engine].exact = null;
+              uq.cur[engine].blocked = null;
+            } else {
+              uq.cur[engine].dups = null;
+              uq.cur[engine].sites = null;
+              uq.cur[engine].notFound = false;
+            }
+          }
+          const targetCur = uq.cur;
+          p.frame.removeAttribute('src');
+          p.dot.className = 'uniq-panel-dot';
+          p.note.textContent = 'загружаю…';
+          setTimeout(() => {
+            if (!uq.cur || uq.cur !== targetCur) return;
+            uniqPanelLoad(engine, src);
+            uniqRenderStatus();
+          }, 80);
+        });
+        p.frame.addEventListener('load', () => {
+          const src = p.frame.getAttribute('src');
+          if (!src) return;
+          p.note.textContent = src.indexOf('about:blank') === 0 ? '' : 'выдача открыта';
+        });
+      });
+
+      uqEl.historyClear.addEventListener('click', () => {
+        uq.history = [];
+        try { localStorage.removeItem(UQ_HIST_KEY); } catch (e) { /* ignore */ }
+        uniqRenderHistory();
+      });
+
+      window.addEventListener('paste', (e) => {
+        if (currentTab !== 'uniq') return;
+        if (document.getElementById('settingsModal').classList.contains('open')) return;
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const it of items) {
+          if (it.type && it.type.indexOf('image/') === 0) {
+            const file = it.getAsFile();
+            if (file) { e.preventDefault(); uniqHandleFile(file); return; }
+          }
+        }
+      });
+
+      window.addEventListener('dragover', (e) => {
+        if (currentTab === 'uniq') e.preventDefault();
+      });
+    }
+
+    /* ---------- подготовка файла ---------- */
+
+    function uniqPrepare(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('файл не читается'));
+        reader.onload = () => {
+          const original = String(reader.result || '');
+          const img = new Image();
+          img.onerror = () => reject(new Error('файл повреждён или это не картинка'));
+          img.onload = () => {
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            const maxSide = 1800;
+            const needResize = Math.max(w, h) > maxSide || (file.size || 0) > 3.5 * 1024 * 1024;
+            let dataUrl = original;
+
+            if (needResize && w && h) {
+              const k = Math.min(1, maxSide / Math.max(w, h));
+              const cw = Math.max(1, Math.round(w * k));
+              const ch = Math.max(1, Math.round(h * k));
+              const canvas = document.createElement('canvas');
+              canvas.width = cw;
+              canvas.height = ch;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, cw, ch);
+              ctx.drawImage(img, 0, 0, cw, ch);
+              dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            }
+
+            resolve({
+              dataUrl: dataUrl,
+              thumb: makeThumb(img, 160),
+              width: w,
+              height: h,
+              size: file.size || 0,
+              name: file.name || 'image.jpg'
+            });
+          };
+          img.src = original;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uniqHandleFile(file) {
+      if (!file || !/^image\//.test(file.type || '')) {
+        uniqToast('Это не картинка.');
+        return;
+      }
+
+      let info;
+      try {
+        info = await uniqPrepare(file);
+      } catch (err) {
+        uniqToast('Не удалось прочитать картинку: ' + ((err && err.message) || err));
+        return;
+      }
+
+      uq.cur = {
+        id: 'u' + Date.now().toString(36),
+        source: 'file',
+        name: info.name,
+        dataUrl: info.dataUrl,
+        thumb: info.thumb,
+        width: info.width,
+        height: info.height,
+        size: info.size,
+        startedAt: Date.now(),
+        reqId: null,
+        saved: false,
+        yandex: { url: '', state: 'idle', sites: null, dups: null, notFound: false },
+        google: { url: '', state: 'idle', exact: null, blocked: null }
+      };
+
+      uniqRenderPreview();
+      uqEl.resultCard.style.display = 'block';
+      uqEl.resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (!uq.ext) {
+        uniqPanelStub('yandex', 'Нужно расширение — без него сайт не может отправить файл в Яндекс.');
+        uniqPanelStub('google', 'Нужно расширение — без него сайт не может отправить файл в Google.');
+        uniqSetBadge('unknown', 'Нужно расширение');
+        uqEl.text.innerHTML = 'Файл выбран, но отправить его в поисковики может только расширение. Инструкция — в жёлтом блоке выше.';
+        uqEl.chipYandex.className = 'uniq-chip';
+        uqEl.chipYandex.textContent = 'Яндекс: не отправлено';
+        uqEl.chipGoogle.className = 'uniq-chip';
+        uqEl.chipGoogle.textContent = 'Google: не отправлено';
+        uqEl.banner.style.display = 'flex';
+        return;
+      }
+
+      uniqSendCheck();
+    }
+
+    function uniqSendCheck() {
+      if (!uq.cur || !uq.cur.dataUrl) return;
+
+      const reqId = 'q' + (++uq.reqSeq) + '_' + Date.now().toString(36);
+      uq.cur.reqId = reqId;
+      uq.cur.startedAt = Date.now();
+      uq.cur.saved = false;
+      uq.cur.yandex = { url: '', state: 'loading', sites: null, dups: null, notFound: false };
+      uq.cur.google = { url: '', state: 'loading', exact: null, blocked: null };
+
+      uniqPanelStub('yandex', 'Отправляю картинку в Яндекс…', true);
+      uniqPanelStub('google', 'Отправляю картинку в Google…', true);
+      uniqRenderStatus();
+
+      window.postMessage({
+        source: UQ_PAGE_SRC,
+        type: 'check',
+        reqId: reqId,
+        name: uq.cur.name,
+        dataUrl: uq.cur.dataUrl
+      }, '*');
+
+      clearTimeout(uq.timer);
+      uq.timer = setTimeout(() => {
+        if (!uq.cur || uq.cur.reqId !== reqId) return;
+        if (uq.cur.yandex.state === 'loading') uniqEngineError('yandex', 'Расширение не ответило. Обновите страницу и попробуйте снова.');
+        if (uq.cur.google.state === 'loading') uniqEngineError('google', 'Расширение не ответило. Обновите страницу и попробуйте снова.');
+        uniqRenderStatus();
+        uniqSaveHistoryIfDone();
+      }, 30000);
+    }
+
+    function uniqOnCheckResult(d) {
+      if (!uq.cur || !d || d.reqId !== uq.cur.reqId) return;
+      clearTimeout(uq.timer);
+
+      const errs = {};
+      (d.errors || []).forEach(err => { errs[err.engine] = err.message; });
+
+      if (d.yandex && d.yandex.viewUrl) uniqPanelLoad('yandex', d.yandex.viewUrl);
+      else uniqEngineError('yandex', errs.yandex || d.error || 'Яндекс не ответил');
+
+      if (d.google && d.google.viewUrl) uniqPanelLoad('google', d.google.viewUrl);
+      else uniqEngineError('google', errs.google || d.error || 'Google не ответил');
+
+      uniqRenderStatus();
+      uniqSaveHistoryIfDone();
+    }
+
+    /* ---------- панели ---------- */
+
+    function uniqPanelLoad(engine, url) {
+      const p = uqEl.panels[engine];
+      if (!p || !uq.cur) return;
+
+      uq.cur[engine].url = url;
+      uq.cur[engine].state = 'waiting';
+      uq.cur[engine].loadedAt = Date.now();
+
+      p.stub.hidden = true;
+      p.frame.hidden = false;
+      p.frame.setAttribute('src', url);
+      p.open.style.display = '';
+      p.open.href = url;
+      p.note.textContent = 'загружаю…';
+      p.dot.className = 'uniq-panel-dot';
+
+      clearTimeout(p.hintTimer);
+      p.hintTimer = setTimeout(() => {
+        const state = uq.cur && uq.cur[engine];
+        if (state && state.state === 'waiting') {
+          state.state = 'ready';
+          uniqRenderStatus();
+          uniqSaveHistoryIfDone();
+        }
+        if (p.note.textContent === 'загружаю…') {
+          p.note.textContent = 'пусто? откройте в отдельном окне ↗';
+        }
+      }, 12000);
+    }
+
+    function uniqPanelStub(engine, message, spinner) {
+      const p = uqEl.panels[engine];
+      if (!p) return;
+      p.frame.hidden = true;
+      p.stub.hidden = false;
+      p.stub.innerHTML =
+        (spinner ? '<div class="uniq-spinner"></div>' : '') +
+        '<div>' + uniqEsc(message) + '</div>';
+      p.open.style.display = 'none';
+      if (spinner) {
+        p.note.textContent = 'загрузка…';
+        p.dot.className = 'uniq-panel-dot';
+      }
+    }
+
+    function uniqPanelExternal(engine, url, message) {
+      const p = uqEl.panels[engine];
+      if (!p) return;
+      if (uq.cur && uq.cur[engine]) uq.cur[engine].state = 'ready';
+      uniqPanelStub(engine, message || 'Выдача открывается в отдельном окне.');
+      p.open.style.display = url ? '' : 'none';
+      p.open.href = url || '#';
+      p.dot.className = 'uniq-panel-dot';
+      p.note.textContent = url ? 'в отдельном окне' : 'нет ссылки';
+    }
+
+    function uniqEngineError(engine, message) {
+      if (!uq.cur) return;
+      uq.cur[engine].state = 'error';
+      uq.cur[engine].error = message;
+      uniqPanelStub(engine, message);
+      const p = uqEl.panels[engine];
+      p.dot.className = 'uniq-panel-dot is-err';
+      p.note.textContent = 'ошибка';
+      p.open.style.display = '';
+      p.open.href = uq.cur[engine].url || (engine === 'google' ? 'https://lens.google.com/' : 'https://yandex.ru/images/');
+    }
+
+    /* ---------- вердикт ---------- */
+
+    function uniqVerdictKind() {
+      const c = uq.cur;
+      if (!c) return 'unknown';
+
+      const y = c.yandex || {};
+      const g = c.google || {};
+
+      const yAnswered = typeof y.dups === 'number' || y.notFound === true;
+      const gAnswered = typeof g.exact === 'boolean';
+
+      // Копии — окончательный ответ, даже если второй поисковик ещё думает.
+      if (typeof y.dups === 'number' && y.dups > 0) return 'copies';
+      if (g.exact === true) return 'copies';
+
+      if (y.state === 'error' && g.state === 'error') return 'error';
+
+      const yBusy = y.state === 'loading' || (y.state === 'waiting' && !yAnswered);
+      const gBusy = g.state === 'loading' || (g.state === 'waiting' && !gAnswered);
+      if (yBusy || gBusy) return 'pending';
+
+      // Копий не нашёл ни один из ответивших поисковиков.
+      if (yAnswered || gAnswered) return 'unique';
+
+      return 'unknown';
+    }
+
+    function uniqRenderStatus() {
+      const c = uq.cur;
+      if (!c) return;
+
+      const y = c.yandex || {};
+      const g = c.google || {};
+      const kind = uniqVerdictKind();
+
+      const badges = {
+        pending: 'Проверяю…',
+        copies: 'ЕСТЬ КОПИИ',
+        unique: 'УНИКАЛЬНО',
+        unknown: 'СМОТРИТЕ ГЛАЗАМИ',
+        error: 'ОШИБКА'
+      };
+      uniqSetBadge(kind, badges[kind] || 'СМОТРИТЕ ГЛАЗАМИ');
+
+      const yDups = typeof y.dups === 'number' ? y.dups : null;
+      const yAnswered = yDups !== null || y.notFound === true;
+      const yCopies = yDups !== null && yDups > 0;
+      const yZero = yAnswered && !yCopies;
+      const gTrue = g.exact === true;
+      const gFalse = g.exact === false;
+      const gBlockedKind = (g.blocked === 'captcha' || g.blocked === 'consent' || g.blocked === 'failed') ? g.blocked : '';
+      const gBlocked = !!gBlockedKind;
+
+      let text = '';
+
+      if (kind === 'pending') {
+        text = 'Отправляю картинку в Яндекс и Google. Обычно это занимает 2–5 секунд.';
+      } else if (yCopies) {
+        text = 'Яндекс нашёл это же изображение ещё в <b>' + yDups + '</b> ' +
+          uniqPlural(yDups, 'размере', 'размерах', 'размерах') + ' — значит, копии уже гуляют по интернету.';
+        if (gFalse) {
+          text += ' <span class="muted">Google точных совпадений не видит.</span>';
+        } else if (gBlockedKind === 'failed') {
+          text += ' <span class="muted">Google не смог загрузить картинку по ссылке.</span>';
+        } else if (gBlocked) {
+          text += ' <span class="muted">Google просит подтверждение — его панель нужно открыть вручную.</span>';
+        }
+      } else if (gTrue) {
+        text = 'Google нашёл точные совпадения — картинка уже есть в интернете.';
+        if (yZero) text += ' <span class="muted">Яндекс точных копий не видит.</span>';
+      } else if (y.state === 'error' && g.state === 'error') {
+        text = 'Не удалось получить выдачу. Проверьте, что расширение включено, и попробуйте ещё раз.';
+      } else if (yZero || gFalse) {
+        if (yZero && gFalse) {
+          text = 'Точных копий не найдено — ни Яндекс, ни Google не нашли это изображение в других местах.';
+        } else if (yZero) {
+          text = 'Точных копий не найдено.';
+        } else {
+          text = 'Google точных совпадений не нашёл.';
+        }
+
+        if (yZero && typeof y.sites === 'number' && y.sites > 0) {
+          text += ' Яндекс показал <b>' + y.sites + '</b> ' +
+            uniqPlural(y.sites, 'похожий сайт', 'похожих сайта', 'похожих сайтов') +
+            ' — гляньте, вдруг там ваша картинка.';
+        }
+
+        if (gBlockedKind === 'failed') {
+          text += ' <span class="muted">Google не смог загрузить картинку по этой ссылке.</span>';
+        } else if (gBlocked) {
+          text += ' <span class="muted">Google не смог проверить автоматически: просит подтвердить, что вы не робот, — откройте панель Google или решите проверку в ней.</span>';
+        } else if (g.state === 'error') {
+          text += ' <span class="muted">Google не ответил — проверьте его панель.</span>';
+        }
+      } else if (gBlocked) {
+        if (gBlockedKind === 'failed') {
+          text = 'Google не смог загрузить картинку по этой ссылке и не показал выдачу.';
+        } else if (gBlockedKind === 'consent') {
+          text = 'Google просит согласиться с условиями и не показал выдачу.';
+        } else {
+          text = 'Google просит подтвердить, что вы не робот, и не показал выдачу.';
+        }
+        text += (y.state === 'error' ? ' Яндекс тоже не ответил.' : '') +
+          ' Откройте панели или окна и посмотрите вручную.';
+      } else if (!uq.ext && c.source === 'url') {
+        text = 'Выдачи открыты в отдельных окнах. Без расширения автоматический вердикт недоступен — посмотрите их глазами.';
+      } else {
+        text = 'Автоматически посчитать копии не получилось — посмотрите выдачу в панелях ниже.';
+      }
+
+      uqEl.text.innerHTML = text;
+
+      // чипы движков
+      if (yCopies) uniqChip(uqEl.chipYandex, 'Яндекс: копии есть (' + yDups + ')', 'is-bad');
+      else if (yZero) uniqChip(uqEl.chipYandex, 'Яндекс: точных копий нет', 'is-ok');
+      else if (y.state === 'loading' || y.state === 'waiting') uniqChip(uqEl.chipYandex, 'Яндекс: ищу…', '');
+      else if (y.state === 'error') uniqChip(uqEl.chipYandex, 'Яндекс: ошибка', 'is-err');
+      else uniqChip(uqEl.chipYandex, 'Яндекс: —', '');
+
+      if (gTrue) uniqChip(uqEl.chipGoogle, 'Google: точные совпадения', 'is-bad');
+      else if (gFalse) uniqChip(uqEl.chipGoogle, 'Google: совпадений нет', 'is-ok');
+      else if (g.blocked === 'captcha') uniqChip(uqEl.chipGoogle, 'Google: нужна проверка (капча)', 'is-err');
+      else if (g.blocked === 'consent') uniqChip(uqEl.chipGoogle, 'Google: нужно согласие', 'is-err');
+      else if (g.blocked === 'failed') uniqChip(uqEl.chipGoogle, 'Google: не смог загрузить', 'is-err');
+      else if (g.state === 'loading' || g.state === 'waiting') uniqChip(uqEl.chipGoogle, 'Google: ищу…', '');
+      else if (g.state === 'error') uniqChip(uqEl.chipGoogle, 'Google: ошибка', 'is-err');
+      else uniqChip(uqEl.chipGoogle, 'Google: —', '');
+
+      // точки в заголовках панелей
+      const yDot = y.state === 'error' ? ' is-err' : (yCopies ? ' is-bad' : (yZero ? ' is-ok' : ''));
+      uqEl.panels.yandex.dot.className = 'uniq-panel-dot' + yDot;
+
+      const gDot = (g.state === 'error' || gBlocked) ? ' is-err' : (gTrue ? ' is-bad' : (gFalse ? ' is-ok' : ''));
+      uqEl.panels.google.dot.className = 'uniq-panel-dot' + gDot;
+    }
+
+    function uniqSetBadge(kind, label) {
+      uqEl.badge.className = 'uniq-badge is-' + kind;
+      uqEl.badge.textContent = label;
+    }
+
+    function uniqChip(el, text, cls) {
+      el.className = 'uniq-chip' + (cls ? ' ' + cls : '');
+      el.textContent = text;
+    }
+
+    function uniqOnVerdict(d) {
+      const c = uq.cur;
+      if (!c || !d || !d.payload) return;
+
+      const p = d.payload;
+      const href = String(p.href || '');
+
+      if (d.engine === 'yandex') {
+        if (!c.yandex.url) return;
+        if (!uniqVerdictBelongs('yandex', href, c.yandex.url, c.startedAt)) return;
+        if (typeof p.sites === 'number') c.yandex.sites = p.sites;
+        if (typeof p.dups === 'number') c.yandex.dups = p.dups;
+        if (p.notFound === true) {
+          c.yandex.notFound = true;
+          c.yandex.sites = 0;
+          c.yandex.dups = 0;
+        }
+        if (c.yandex.dups !== null || c.yandex.notFound === true) {
+          c.yandex.state = 'ready';
+          // Запоминаем финальный адрес выдачи (после возможных редиректов),
+          // чтобы история и «открыть ↗» вели сразу на результат.
+          if (/^https?:\/\//i.test(href) && /[?&](cbir_id|rpt=imageview)/i.test(href)) {
+            c.yandex.url = href;
+            uqEl.panels.yandex.open.href = href;
+          }
+        }
+      } else if (d.engine === 'google') {
+        if (!c.google.url) return;
+        if (!uniqVerdictBelongs('google', href, c.google.url, c.startedAt)) return;
+        if (p.blocked === 'captcha' || p.blocked === 'consent' || p.blocked === 'failed') {
+          c.google.blocked = p.blocked;
+          c.google.exact = null;
+          c.google.state = 'blocked';
+        } else {
+          c.google.blocked = null;
+          if (typeof p.exact === 'boolean') {
+            c.google.exact = p.exact;
+            c.google.state = 'ready';
+            // В режиме по ссылке lens.google.com редиректит на google.<домен>/search...
+            // Храним уже финальную ссылку с udm=48 — она стабильнее и без лишнего редиректа.
+            if (/^https?:\/\//i.test(href) && /[?&]vsrid=/i.test(href)) {
+              c.google.url = href;
+              uqEl.panels.google.open.href = href;
+            }
+          }
+        }
+      } else {
+        return;
+      }
+
+      uniqRenderStatus();
+      uniqSaveHistoryIfDone();
+    }
+
+    function uniqUrlBelongsTo(href, target, startedAt) {
+      try {
+        const a = new URL(href);
+        const b = new URL(target);
+        for (const key of ['cbir_id', 'vsrid', 'url']) {
+          const va = a.searchParams.get(key);
+          const vb = b.searchParams.get(key);
+          if (va && vb) return va === vb;
+        }
+        if (a.hostname !== b.hostname) return false;
+        return startedAt ? Date.now() - startedAt < 3 * 60 * 1000 : false;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function uniqVerdictBelongs(engine, href, target, startedAt) {
+      if (!href || !target) return false;
+      if (uniqUrlBelongsTo(href, target, startedAt)) return true;
+
+      try {
+        const a = new URL(href);
+        const b = new URL(target);
+        const aHost = a.hostname || '';
+        const bHost = b.hostname || '';
+
+        const fresh = startedAt ? Date.now() - startedAt < 3 * 60 * 1000 : true;
+
+        if (engine === 'yandex') {
+          // У разных проверок разные cbir_id — чужой вердикт не принимаем.
+          const aId = a.searchParams.get('cbir_id') || '';
+          const bId = b.searchParams.get('cbir_id') || '';
+          if (aId && bId) return aId === bId;
+          // Яндекс может увести с yandex.ru на yandex.com и т.п.
+          return fresh &&
+            /(^|\.)yandex\.(ru|com|by|kz|uz)$/i.test(aHost) &&
+            /(^|\.)yandex\.(ru|com|by|kz|uz)$/i.test(bHost);
+        }
+
+        if (engine === 'google') {
+          if (!/(^|\.)google\.[a-z.]+$/i.test(aHost)) return false;
+
+          // Капча / согласие — это тоже ответ Google, его нужно показать в интерфейсе.
+          if (/(^|\.)consent\./i.test(aHost) || /\/(sorry|consent)(\/|$)/i.test(a.pathname || '')) return fresh;
+
+          // У разных проверок разные vsrid — чужой вердикт не принимаем.
+          const aVsrid = a.searchParams.get('vsrid') || '';
+          const bVsrid = b.searchParams.get('vsrid') || '';
+          if (aVsrid && bVsrid) return aVsrid === bVsrid;
+
+          // Проверка по ссылке: lens.google.com/uploadbyurl?... редиректит
+          // на google.<домен>/search?vsrid=... — это та же самая выдача.
+          if (/^lens\.google\./i.test(aHost) || /^lens\.google\./i.test(bHost)) return fresh;
+
+          if (/\/search\/?$/i.test(b.pathname || '') && /\/search\/?$/i.test(a.pathname || '')) {
+            return fresh;
+          }
+        }
+      } catch (e) {
+        return true;
+      }
+      return false;
+    }
+
+    /* ---------- превью, история, ссылка ---------- */
+
+    function uniqRenderPreview() {
+      const c = uq.cur;
+      if (!c) return;
+      uqEl.preview.src = c.thumb || c.dataUrl || '';
+      const parts = [];
+      if (c.source === 'url') {
+        parts.push('<b>По ссылке</b>');
+        parts.push(uniqEsc(c.sourceUrl || ''));
+      } else {
+        parts.push('<b>' + uniqEsc(c.name) + '</b>');
+        if (c.width && c.height) parts.push(c.width + ' × ' + c.height);
+        parts.push(uniqFormatBytes(c.size));
+      }
+      uqEl.meta.innerHTML = parts.join('<br>');
+    }
+
+    function uniqFormatBytes(n) {
+      if (!n) return '';
+      if (n < 1024) return n + ' Б';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' КБ';
+      return (n / 1024 / 1024).toFixed(1) + ' МБ';
+    }
+
+    function uniqSaveHistoryIfDone() {
+      const c = uq.cur;
+      if (!c) return;
+      if (c.yandex.state === 'loading' || c.google.state === 'loading') return;
+      if (c.source === 'file' && !c.yandex.url && !c.google.url) return;
+
+      const kind = uniqVerdictKind();
+      if (kind === 'pending') return;
+
+      const entry = {
+        id: c.id,
+        ts: Date.now(),
+        name: c.name,
+        thumb: c.thumb || '',
+        verdict: kind,
+        sites: typeof c.yandex.sites === 'number' ? c.yandex.sites : null,
+        dups: typeof c.yandex.dups === 'number' ? c.yandex.dups : null,
+        notFound: c.yandex.notFound === true,
+        exact: typeof c.google.exact === 'boolean' ? c.google.exact : null,
+        yandexUrl: c.yandex.url || '',
+        googleUrl: c.google.url || '',
+        sourceUrl: c.source === 'url' ? (c.sourceUrl || '') : '',
+        source: c.source || 'file'
+      };
+
+      const idx = uq.history.findIndex(item => item.id === c.id);
+      if (idx >= 0) {
+        const old = uq.history[idx];
+        if (old.verdict === entry.verdict && old.sites === entry.sites && old.dups === entry.dups &&
+            old.notFound === entry.notFound && old.exact === entry.exact &&
+            old.yandexUrl === entry.yandexUrl && old.googleUrl === entry.googleUrl) {
+          return;
+        }
+        uq.history[idx] = entry;
+      } else {
+        uq.history.unshift(entry);
+        uq.history = uq.history.slice(0, UQ_HIST_MAX);
+      }
+
+      uniqPersistHistory();
+      uniqRenderHistory();
+    }
+
+    function uniqLoadHistory() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(UQ_HIST_KEY) || '[]');
+        return Array.isArray(raw) ? raw.slice(0, UQ_HIST_MAX) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function uniqPersistHistory() {
+      try {
+        localStorage.setItem(UQ_HIST_KEY, JSON.stringify(uq.history));
+      } catch (e) {
+        uq.history = uq.history.slice(0, 10);
+        try { localStorage.setItem(UQ_HIST_KEY, JSON.stringify(uq.history)); } catch (e2) { /* ignore */ }
+      }
+    }
+
+    function uniqRenderHistory() {
+      if (!uqEl.history) return;
+      uqEl.history.innerHTML = '';
+
+      if (!uq.history.length) {
+        uqEl.historyEmpty.style.display = 'block';
+        return;
+      }
+      uqEl.historyEmpty.style.display = 'none';
+
+      uq.history.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'uniq-hist-item';
+
+        const verdictLabel = item.verdict === 'copies' ? 'ЕСТЬ КОПИИ'
+          : item.verdict === 'unique' ? 'УНИКАЛЬНО' : 'НЕЯСНО';
+
+        btn.innerHTML =
+          '<img class="uniq-hist-thumb" alt="" src="' + uniqEsc(item.thumb || '') + '">' +
+          '<div class="uniq-hist-body">' +
+            '<div class="uniq-hist-name">' + uniqEsc(item.name || 'image') + '</div>' +
+            '<div class="uniq-hist-sub">' + uniqFormatDate(item.ts) +
+              (typeof item.dups === 'number' && item.dups > 0 ? ' · ' + item.dups + ' ' + uniqPlural(item.dups, 'копия', 'копии', 'копий') : '') +
+            '</div>' +
+            '<div class="uniq-hist-verdict is-' + (item.verdict || 'unknown') + '">' + verdictLabel + '</div>' +
+          '</div>';
+
+        btn.addEventListener('click', () => uniqRestore(item));
+        uqEl.history.appendChild(btn);
+      });
+    }
+
+    function uniqRestore(item) {
+      const yUrl = item.yandexUrl || '';
+      const gUrl = item.googleUrl || '';
+      const yHas = typeof item.dups === 'number' || typeof item.sites === 'number' || item.notFound === true;
+      const gHas = typeof item.exact === 'boolean';
+
+      uq.cur = {
+        id: item.id,
+        source: item.source || 'history',
+        sourceUrl: item.sourceUrl || '',
+        name: item.name,
+        dataUrl: '',
+        thumb: item.thumb,
+        width: 0,
+        height: 0,
+        size: 0,
+        startedAt: Date.now(),
+        reqId: null,
+        saved: true,
+        yandex: {
+          url: yUrl,
+          state: (uq.ext && yUrl) ? 'waiting' : (yHas ? 'ready' : 'idle'),
+          sites: typeof item.sites === 'number' ? item.sites : null,
+          dups: typeof item.dups === 'number' ? item.dups : null,
+          notFound: item.notFound === true
+        },
+        google: {
+          url: gUrl,
+          state: (uq.ext && gUrl) ? 'waiting' : (gHas ? 'ready' : 'idle'),
+          exact: typeof item.exact === 'boolean' ? item.exact : null,
+          blocked: null
+        }
+      };
+
+      uniqRenderPreview();
+      uqEl.resultCard.style.display = 'block';
+
+      if (uq.ext) {
+        if (yUrl) uniqPanelLoad('yandex', yUrl);
+        else uniqPanelStub('yandex', 'Ссылки на выдачу Яндекса нет.');
+
+        if (gUrl) uniqPanelLoad('google', gUrl);
+        else uniqPanelStub('google', 'Ссылки на выдачу Google нет.');
+      } else {
+        uniqPanelExternal('yandex', yUrl, 'С расширением выдача Яндекса открывается прямо здесь.');
+        uniqPanelExternal('google', gUrl, 'С расширением выдача Google открывается прямо здесь.');
+      }
+
+      uniqRenderStatus();
+      uqEl.resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function uniqCheckUrl(raw, silent) {
+      let url = String(raw || '').trim();
+      if (!url) { uqEl.urlInput.focus(); return; }
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+      try {
+        // eslint-disable-next-line no-new
+        new URL(url);
+      } catch (e) {
+        uniqToast('Это не похоже на ссылку.');
+        return;
+      }
+
+      const yUrl = 'https://yandex.ru/images/search?rpt=imageview&url=' + encodeURIComponent(url);
+      const gUrl = 'https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(url);
+      const hasExt = !!uq.ext;
+
+      uq.cur = {
+        id: 'u' + Date.now().toString(36),
+        source: 'url',
+        sourceUrl: url,
+        name: url.split('/').pop() || url,
+        dataUrl: '',
+        thumb: url,
+        width: 0,
+        height: 0,
+        size: 0,
+        startedAt: Date.now(),
+        reqId: null,
+        saved: false,
+        yandex: { url: yUrl, state: hasExt ? 'waiting' : 'ready', sites: null, dups: null, notFound: false },
+        google: { url: gUrl, state: hasExt ? 'waiting' : 'ready', exact: null, blocked: null }
+      };
+
+      uniqRenderPreview();
+      uqEl.resultCard.style.display = 'block';
+
+      if (hasExt) {
+        uniqPanelLoad('yandex', yUrl);
+        uniqPanelLoad('google', gUrl);
+      } else {
+        uniqPanelExternal('yandex', yUrl, 'Выдача откроется в отдельном окне — нажмите «открыть ↗» или «Открыть оба в окнах».');
+        uniqPanelExternal('google', gUrl, 'Выдача откроется в отдельном окне — нажмите «открыть ↗» или «Открыть оба в окнах».');
+        window.open(yUrl, '_blank', 'noopener');
+        window.open(gUrl, '_blank', 'noopener');
+        if (!silent) uniqToast('Открыл две выдачи в новых окнах.');
+      }
+
+      uniqRenderStatus();
+      uniqSaveHistoryIfDone();
+    }
+
+    function uniqOpenBoth() {
+      const c = uq.cur;
+      if (!c) return;
+      const urls = [c.yandex.url, c.google.url].filter(Boolean);
+      if (!urls.length) { uniqToast('Пока нет ссылок на выдачу.'); return; }
+
+      if (uq.ext) {
+        window.postMessage({ source: UQ_PAGE_SRC, type: 'open-windows', urls: urls }, '*');
+        uniqToast('Открываю два окна рядом.');
+      } else {
+        urls.forEach(u => window.open(u, '_blank', 'noopener'));
+      }
+    }
+
+    function uniqPlural(n, one, few, many) {
+      const a = Math.abs(n) % 100;
+      const b = a % 10;
+      if (a > 10 && a < 20) return many;
+      if (b > 1 && b < 5) return few;
+      if (b === 1) return one;
+      return many;
+    }
+
+    function uniqFormatDate(ts) {
+      try {
+        return new Date(ts).toLocaleString('ru-RU', {
+          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function uniqEsc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function uniqToast(message) {
+      let toast = document.getElementById('uniqToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'uniqToast';
+        toast.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);' +
+          'background:#1f242d;border:1px solid #2b313c;color:#e6e9ef;padding:10px 16px;' +
+          'border-radius:10px;font-size:13px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.35);' +
+          'max-width:90vw;text-align:center;';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.style.display = 'block';
+      clearTimeout(uniqToast._timer);
+      uniqToast._timer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
 
     // ================= REALTIME =================
     let linksRealtimeTimer = null;
