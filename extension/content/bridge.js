@@ -1,11 +1,18 @@
 /* ============================================================
    Мост между сайтом и расширением.
-   Работает на любой странице, но реагирует только на сообщения
-   с меткой "img-uniq-page" (их отправляет вкладка «Уникальность»).
+   Работает только на сайте Link Tracker и реагирует только на
+   сообщения с меткой "img-uniq-page" (их отправляет вкладка
+   «Уникальность»).
    ============================================================ */
 
 (function () {
   'use strict';
+
+  const host = location.hostname || '';
+  const path = location.pathname || '';
+  const isSite = (host === 'nizkovskii.github.io' && path.indexOf('/link-tracker/') === 0) ||
+    host === 'localhost' || host === '127.0.0.1';
+  if (!isSite) return;
 
   const PAGE_SRC = 'img-uniq-page';
   const EXT_SRC = 'img-uniq-ext';

@@ -11,6 +11,11 @@
       ]
     },
     "condition": {
+      "initiatorDomains": [
+        "nizkovskii.github.io",
+        "localhost",
+        "127.0.0.1"
+      ],
       "requestDomains": [
         "yandex.ru",
         "yandex.com",
@@ -42,6 +47,60 @@
       ],
       "urlFilter": "searchbyimage/upload",
       "resourceTypes": ["xmlhttprequest", "other"]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "content-security-policy-report-only", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "initiatorDomains": [
+        "yandex.ru",
+        "yandex.com",
+        "yandex.by",
+        "yandex.kz",
+        "yandex.uz"
+      ],
+      "requestDomains": [
+        "yandex.ru",
+        "yandex.com",
+        "yandex.by",
+        "yandex.kz",
+        "yandex.uz"
+      ],
+      "resourceTypes": ["sub_frame"]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "content-security-policy-report-only", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "initiatorDomains": [
+        "google.com",
+        "google.ru",
+        "google.com.ua"
+      ],
+      "requestDomains": [
+        "google.com",
+        "google.ru",
+        "google.com.ua"
+      ],
+      "resourceTypes": ["sub_frame"]
     }
   }
 ]

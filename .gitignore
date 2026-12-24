@@ -1,0 +1,5 @@
+# Chrome/Edge создают эту папку при загрузке unpacked-расширения
+extension/_metadata/
+
+# Личный архив с расширением (не часть репозитория)
+extension.rar

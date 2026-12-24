@@ -502,6 +502,34 @@
       border-radius: 9px; padding: 9px 11px;
     }
 
+    .uniq-batch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .uniq-batch-head h3 { margin: 0 0 4px; font-size: 16px; }
+    .uniq-batch-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .uniq-batch-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .uniq-batch-actions button { padding: 6px 10px; font-size: 12px; }
+    .uniq-batch-progress { height: 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; margin-bottom: 8px; }
+    .uniq-batch-bar { height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width .3s; }
+    .uniq-batch-status { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; min-height: 19px; line-height: 1.5; }
+    .uniq-batch-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    .uniq-batch-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 780px; }
+    .uniq-batch-table th { text-align: left; padding: 8px 10px; background: var(--panel-2); color: var(--muted); font-weight: 600; font-size: 11.5px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+    .uniq-batch-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .uniq-batch-table tr:last-child td { border-bottom: 0; }
+    .uniq-batch-row.is-current td { background: rgba(99,102,241,.07); }
+    .uniq-batch-num { color: var(--muted); width: 28px; }
+    .uniq-batch-thumb { width: 38px; height: 38px; border-radius: 7px; object-fit: cover; background: var(--panel-2); border: 1px solid var(--border); display: block; }
+    .uniq-batch-file { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .uniq-batch-cell { font-size: 12px; white-space: nowrap; }
+    .uniq-batch-cell.is-muted { color: var(--muted); }
+    .uniq-batch-cell a { color: var(--accent); text-decoration: none; }
+    .uniq-batch-cell a:hover { text-decoration: underline; }
+    .uniq-bv { display: inline-block; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .uniq-bv.is-unique { color: #10b981; border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.1); }
+    .uniq-bv.is-copies { color: #f59e0b; border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.1); }
+    .uniq-bv.is-error { color: var(--danger); border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.1); }
+    .uniq-bv.is-pending { color: var(--accent); border-color: var(--accent); }
+    .uniq-batch-show { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
+
     .uniq-result {
       display: grid; grid-template-columns: 180px 1fr;
       gap: 16px; align-items: start;
@@ -756,20 +784,51 @@
         <div class="uniq-head">
           <div>
             <h3>Проверка на уникальность</h3>
-            <p>Перетащите картинку — Яндекс и Google откроются рядом. Если копии есть, будет видно сразу.</p>
+            <p>Одну картинку проверим сразу. Несколько — по очереди с паузой и сводной таблицей.</p>
           </div>
           <span class="uniq-chip" id="uniqExtStatus">Проверяю расширение…</span>
         </div>
 
         <div class="dropzone" id="uniqDropzone">
-          <h3>Перетащите картинку сюда</h3>
-          <p>Или нажмите, чтобы выбрать файл. Работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b>.</p>
-          <input type="file" id="uniqFileInput" accept="image/*" style="display:none;">
+          <h3>Перетащите картинки сюда</h3>
+          <p>Или нажмите, чтобы выбрать файлы (можно сразу несколько, до 30). Работает вставка из буфера: <b>Ctrl+V</b> / <b>Cmd+V</b>.</p>
+          <input type="file" id="uniqFileInput" accept="image/*" multiple style="display:none;">
         </div>
 
         <div class="uniq-url-row">
           <input type="text" id="uniqUrlInput" placeholder="…или вставьте ссылку на картинку (https://...)" autocomplete="off">
           <button id="uniqUrlBtn">Проверить ссылку</button>
+        </div>
+      </div>
+
+      <div class="card" id="uniqBatchCard" style="display:none;">
+        <div class="uniq-batch-head">
+          <div>
+            <h3>Пакетная проверка</h3>
+            <p id="uniqBatchSummary"></p>
+          </div>
+          <div class="uniq-batch-actions">
+            <button id="uniqBatchStop" class="btn-danger" style="display:none;">Остановить после текущей</button>
+            <button id="uniqBatchCsv">Скачать CSV</button>
+          </div>
+        </div>
+        <div class="uniq-batch-progress"><div class="uniq-batch-bar" id="uniqBatchBar"></div></div>
+        <div class="uniq-batch-status" id="uniqBatchStatus"></div>
+        <div class="uniq-batch-table-wrap">
+          <table class="uniq-batch-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Фото</th>
+                <th>Файл</th>
+                <th>Вердикт</th>
+                <th>Яндекс</th>
+                <th>Google</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="uniqBatchBody"></tbody>
+          </table>
         </div>
       </div>
 
@@ -2060,6 +2119,9 @@
     const UQ_EXT_SRC = 'img-uniq-ext';
     const UQ_HIST_KEY = 'lt_uniq_history';
     const UQ_HIST_MAX = 30;
+    const UQ_BATCH_MAX = 30;
+    const UQ_BATCH_PAUSE_MS = 3000;
+    const UQ_BATCH_WAIT_MS = 20000;
 
     const uqEl = {
       banner: document.getElementById('uniqBanner'),
@@ -2068,6 +2130,13 @@
       fileInput: document.getElementById('uniqFileInput'),
       urlInput: document.getElementById('uniqUrlInput'),
       urlBtn: document.getElementById('uniqUrlBtn'),
+      batchCard: document.getElementById('uniqBatchCard'),
+      batchSummary: document.getElementById('uniqBatchSummary'),
+      batchStatus: document.getElementById('uniqBatchStatus'),
+      batchBar: document.getElementById('uniqBatchBar'),
+      batchBody: document.getElementById('uniqBatchBody'),
+      batchStop: document.getElementById('uniqBatchStop'),
+      batchCsv: document.getElementById('uniqBatchCsv'),
       resultCard: document.getElementById('uniqResultCard'),
       preview: document.getElementById('uniqPreview'),
       meta: document.getElementById('uniqMeta'),
@@ -2107,7 +2176,8 @@
       reqSeq: 0,
       cur: null,
       timer: null,
-      history: []
+      history: [],
+      batch: null
     };
 
     function uniqInit() {
@@ -2159,12 +2229,18 @@
     });
 
     function uniqBind() {
-      uqEl.dropzone.addEventListener('click', () => uqEl.fileInput.click());
+      uqEl.dropzone.addEventListener('click', () => {
+        if (uq.batch && uq.batch.active) {
+          uniqToast('Пакетная проверка уже идёт — дождитесь окончания или остановите её.');
+          return;
+        }
+        uqEl.fileInput.click();
+      });
 
       uqEl.fileInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
+        const files = e.target.files ? Array.from(e.target.files) : [];
         uqEl.fileInput.value = '';
-        if (file) uniqHandleFile(file);
+        if (files.length) uniqHandleFiles(files);
       });
 
       ['dragenter', 'dragover'].forEach(ev => {
@@ -2174,8 +2250,9 @@
         uqEl.dropzone.addEventListener(ev, (e) => { e.preventDefault(); uqEl.dropzone.classList.remove('dragover'); });
       });
       uqEl.dropzone.addEventListener('drop', (e) => {
-        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file) uniqHandleFile(file);
+        e.stopPropagation();
+        const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+        if (files.length) uniqHandleFiles(files);
       });
 
       uqEl.urlBtn.addEventListener('click', () => uniqCheckUrl(uqEl.urlInput.value));
@@ -2184,6 +2261,10 @@
       });
 
       uqEl.repeat.addEventListener('click', () => {
+        if (uq.batch && uq.batch.active) {
+          uniqToast('Дождитесь окончания пакетной проверки или остановите её.');
+          return;
+        }
         if (!uq.cur) return;
         if (uq.cur.source === 'url' && uq.cur.sourceUrl) {
           uniqCheckUrl(uq.cur.sourceUrl, true);
@@ -2198,9 +2279,34 @@
 
       uqEl.openBoth.addEventListener('click', uniqOpenBoth);
 
+      uqEl.batchStop.addEventListener('click', () => {
+        if (!uq.batch || !uq.batch.active) return;
+        uq.batch.stopRequested = true;
+        uniqRenderBatch();
+      });
+
+      uqEl.batchCsv.addEventListener('click', uniqBatchDownloadCsv);
+
+      uqEl.batchBody.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-batch-show]') : null;
+        if (!btn) return;
+        if (uq.batch && uq.batch.active) return;
+        const id = btn.getAttribute('data-batch-show');
+        const item = uq.batch ? uq.batch.items.find(x => x.id === id) : null;
+        if (!item || item.status !== 'done') return;
+        if (uniqRestore(item)) {
+          uniqToast('Показал «' + (item.name || 'картинку') + '» в панелях.');
+          uqEl.resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
       ['yandex', 'google'].forEach(engine => {
         const p = uqEl.panels[engine];
         p.reload.addEventListener('click', () => {
+          if (uq.batch && uq.batch.active) {
+            uniqToast('Дождитесь окончания пакетной проверки или остановите её.');
+            return;
+          }
           const src = p.frame.getAttribute('src');
           if (!src) return;
           if (uq.cur && uq.cur[engine]) {
@@ -2243,16 +2349,31 @@
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
         const items = e.clipboardData && e.clipboardData.items;
         if (!items) return;
+        const files = [];
         for (const it of items) {
           if (it.type && it.type.indexOf('image/') === 0) {
             const file = it.getAsFile();
-            if (file) { e.preventDefault(); uniqHandleFile(file); return; }
+            if (file) files.push(file);
           }
+        }
+        if (files.length) {
+          e.preventDefault();
+          uniqHandleFiles(files);
         }
       });
 
       window.addEventListener('dragover', (e) => {
-        if (currentTab === 'uniq') e.preventDefault();
+        if (currentTab !== 'uniq') return;
+        if (document.getElementById('settingsModal').classList.contains('open')) return;
+        e.preventDefault();
+      });
+
+      window.addEventListener('drop', (e) => {
+        if (currentTab !== 'uniq') return;
+        if (document.getElementById('settingsModal').classList.contains('open')) return;
+        e.preventDefault();
+        const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+        if (files.length) uniqHandleFiles(files);
       });
     }
 
@@ -2302,11 +2423,47 @@
       });
     }
 
+    function uniqHandleFiles(files) {
+      const all = Array.from(files || []);
+      let list = all.filter(f => f && /^image\//.test(f.type || ''));
+      const skipped = all.length - list.length;
+      if (!list.length) {
+        uniqToast('Среди файлов нет картинок.');
+        return;
+      }
+      if (uq.batch && uq.batch.active) {
+        uniqToast('Пакетная проверка уже идёт — дождитесь окончания или остановите её.');
+        return;
+      }
+      if (skipped) uniqToast('Пропустил файлов не-картинок: ' + skipped + '.');
+      if (list.length > UQ_BATCH_MAX) {
+        list = list.slice(0, UQ_BATCH_MAX);
+        uniqToast('За раз можно до ' + UQ_BATCH_MAX + ' картинок — взял первые ' + UQ_BATCH_MAX + '.');
+      }
+      if (list.length === 1) {
+        uniqHandleFile(list[0]);
+        return;
+      }
+      uniqStartBatch(list);
+    }
+
+    function uniqCloseBatchView() {
+      if (uq.batch && uq.batch.active) return false;
+      uq.batch = null;
+      if (uqEl.batchCard) uqEl.batchCard.style.display = 'none';
+      return true;
+    }
+
     async function uniqHandleFile(file) {
       if (!file || !/^image\//.test(file.type || '')) {
         uniqToast('Это не картинка.');
         return;
       }
+      if (uq.batch && uq.batch.active) {
+        uniqToast('Пакетная проверка уже идёт — дождитесь окончания или остановите её.');
+        return;
+      }
+      uniqCloseBatchView();
 
       let info;
       try {
@@ -2350,6 +2507,507 @@
       }
 
       uniqSendCheck();
+    }
+
+    /* ---------- пакетная проверка ---------- */
+
+    async function uniqStartBatch(files) {
+      if (uq.batch && uq.batch.active) {
+        uniqToast('Пакетная проверка уже идёт.');
+        return;
+      }
+      if (!uq.ext) {
+        uqEl.banner.style.display = 'flex';
+        uniqToast('Для пакетной проверки файлов нужно расширение — инструкция в жёлтом блоке выше.');
+        return;
+      }
+
+      const list = Array.from(files || []).filter(f => f && /^image\//.test(f.type || ''));
+      if (!list.length) {
+        uniqToast('Среди файлов нет картинок.');
+        return;
+      }
+
+      const runId = 'b' + Date.now().toString(36);
+      const base = Date.now().toString(36);
+      const items = list.map((file, i) => ({
+        id: 'ub_' + base + '_' + i,
+        source: 'file',
+        file: file,
+        name: file.name || ('картинка-' + (i + 1) + '.jpg'),
+        status: 'pending',
+        stage: '',
+        thumb: '',
+        dataUrl: '',
+        width: 0,
+        height: 0,
+        size: file.size || 0,
+        verdict: '',
+        dups: null,
+        sites: null,
+        notFound: false,
+        exact: null,
+        blocked: null,
+        yandexUrl: '',
+        googleUrl: '',
+        yandexError: '',
+        googleError: '',
+        error: ''
+      }));
+
+      uq.batch = {
+        runId: runId,
+        active: true,
+        stopRequested: false,
+        items: items,
+        total: items.length,
+        currentIndex: -1,
+        pauseUntil: 0,
+        startedAt: Date.now()
+      };
+
+      // Убираем старую одиночную проверку и старые панели, чтобы не мешали.
+      clearTimeout(uq.timer);
+      uq.cur = null;
+      uqEl.resultCard.style.display = 'none';
+      ['yandex', 'google'].forEach(engine => {
+        const p = uqEl.panels[engine];
+        clearTimeout(p.hintTimer);
+        p.frame.hidden = true;
+        p.frame.removeAttribute('src');
+        p.stub.hidden = false;
+        p.open.style.display = 'none';
+        p.dot.className = 'uniq-panel-dot';
+        p.note.textContent = '';
+      });
+
+      uqEl.batchCard.style.display = '';
+      uniqRenderBatch();
+      uqEl.batchCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      try {
+        for (let i = 0; i < items.length; i++) {
+          if (!uq.batch || uq.batch.runId !== runId) return;
+          const item = items[i];
+          if (uq.batch.stopRequested) {
+            item.status = 'stopped';
+            uniqRenderBatch();
+            break;
+          }
+
+          uq.batch.currentIndex = i;
+          uq.batch.pauseUntil = 0;
+          item.status = 'checking';
+          item.stage = 'prepare';
+          uniqRenderBatch();
+
+          let info;
+          try {
+            info = await uniqPrepare(item.file);
+          } catch (err) {
+            item.status = 'error';
+            item.verdict = 'error';
+            item.stage = '';
+            item.error = 'Не удалось прочитать картинку: ' + ((err && err.message) || err);
+            item.yandexError = item.error;
+            item.googleError = item.error;
+            uq.batch.currentIndex = -1;
+            uniqRenderBatch();
+            continue;
+          }
+          if (!uq.batch || uq.batch.runId !== runId) return;
+          if (uq.batch.stopRequested) {
+            item.status = 'stopped';
+            item.stage = '';
+            uniqRenderBatch();
+            break;
+          }
+
+          item.thumb = info.thumb;
+          item.dataUrl = info.dataUrl;
+          item.width = info.width;
+          item.height = info.height;
+          item.size = info.size;
+          item.name = info.name || item.name;
+
+          uq.cur = {
+            id: item.id,
+            source: 'file',
+            name: item.name,
+            dataUrl: item.dataUrl,
+            thumb: item.thumb,
+            width: item.width,
+            height: item.height,
+            size: item.size,
+            startedAt: Date.now(),
+            reqId: null,
+            saved: false,
+            yandex: { url: '', state: 'idle', sites: null, dups: null, notFound: false },
+            google: { url: '', state: 'idle', exact: null, blocked: null }
+          };
+
+          uniqRenderPreview();
+          uqEl.resultCard.style.display = 'block';
+          item.stage = 'check';
+          uniqRenderBatch();
+
+          uniqSendCheck();
+          await uniqBatchWaitForItem(runId);
+          if (!uq.batch || uq.batch.runId !== runId) return;
+
+          const c = uq.cur;
+          if (c) {
+            const y = c.yandex;
+            const g = c.google;
+            const yAnswered = typeof y.dups === 'number' || y.notFound === true;
+            const gAnswered = typeof g.exact === 'boolean' || !!g.blocked;
+            if (!yAnswered && y.state !== 'error') {
+              y.state = 'error';
+              y.error = 'Яндекс не ответил за отведённое время.';
+            }
+            if (!gAnswered && g.state !== 'error') {
+              g.state = 'error';
+              g.error = 'Google не ответил за отведённое время.';
+            }
+            uniqRenderStatus();
+            uniqSaveHistoryIfDone();
+
+            item.status = 'done';
+            item.stage = '';
+            item.verdict = uniqVerdictKind();
+            item.dups = typeof y.dups === 'number' ? y.dups : null;
+            item.sites = typeof y.sites === 'number' ? y.sites : null;
+            item.notFound = y.notFound === true;
+            item.exact = typeof g.exact === 'boolean' ? g.exact : null;
+            item.blocked = g.blocked || null;
+            item.yandexUrl = y.url || '';
+            item.googleUrl = g.url || '';
+            item.yandexError = y.state === 'error' ? (y.error || 'Ошибка Яндекса') : '';
+            item.googleError = g.state === 'error' ? (g.error || 'Ошибка Google') : '';
+          } else {
+            item.status = 'error';
+            item.verdict = 'error';
+            item.error = 'Проверка прервалась.';
+          }
+
+          uq.batch.currentIndex = -1;
+          uniqRenderBatch();
+
+          if (uq.batch.stopRequested) break;
+
+          if (i < items.length - 1) {
+            uq.batch.currentIndex = i + 1;
+            uq.batch.pauseUntil = Date.now() + UQ_BATCH_PAUSE_MS;
+            uniqRenderBatch();
+            await uniqBatchPause(UQ_BATCH_PAUSE_MS, runId);
+            if (!uq.batch || uq.batch.runId !== runId) return;
+            uq.batch.currentIndex = -1;
+            uq.batch.pauseUntil = 0;
+            if (uq.batch.stopRequested) break;
+            uniqRenderBatch();
+          }
+        }
+      } finally {
+        if (uq.batch && uq.batch.runId === runId) {
+          items.forEach(it => {
+            if (it.status === 'pending' || it.status === 'checking') it.status = 'stopped';
+          });
+          uq.batch.active = false;
+          uq.batch.currentIndex = -1;
+          uq.batch.pauseUntil = 0;
+          uq.batch.finishedAt = Date.now();
+          uniqRenderBatch();
+          const counts = uniqBatchCounts();
+          const wasStopped = uq.batch.stopRequested && counts.stopped > 0;
+          uniqToast((wasStopped ? 'Пакет остановлен' : 'Пакет готов') + ': ' +
+            counts.checked + ' из ' + items.length + ' · ' + uniqBatchSummaryText());
+          uqEl.batchCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+
+    function uniqBatchWaitForItem(runId) {
+      return new Promise(resolve => {
+        const start = Date.now();
+        let arrivedAt = 0;
+        const tick = () => {
+          if (!uq.batch || uq.batch.runId !== runId || !uq.cur) { resolve(); return; }
+          const c = uq.cur;
+          const arrived = c.yandex.state !== 'loading' && c.google.state !== 'loading';
+          if (arrived && !arrivedAt) arrivedAt = Date.now();
+          const yDone = typeof c.yandex.dups === 'number' || c.yandex.notFound === true || c.yandex.state === 'error';
+          const gDone = typeof c.google.exact === 'boolean' || !!c.google.blocked ||
+            c.google.state === 'error' || c.google.state === 'blocked';
+          if (yDone && gDone) { resolve(); return; }
+          if (arrivedAt && Date.now() - arrivedAt >= UQ_BATCH_WAIT_MS) { resolve(); return; }
+          if (!arrivedAt && Date.now() - start >= 35000) { resolve(); return; }
+          setTimeout(tick, 200);
+        };
+        tick();
+      });
+    }
+
+    function uniqBatchPause(ms, runId) {
+      return new Promise(resolve => {
+        const until = Date.now() + ms;
+        const tick = () => {
+          if (!uq.batch || uq.batch.runId !== runId || uq.batch.stopRequested || Date.now() >= until) {
+            resolve();
+            return;
+          }
+          setTimeout(tick, 150);
+        };
+        tick();
+      });
+    }
+
+    function uniqBatchCounts() {
+      const c = { total: 0, checked: 0, copies: 0, unique: 0, unknown: 0, error: 0, pending: 0, stopped: 0 };
+      const items = (uq.batch && uq.batch.items) || [];
+      c.total = items.length;
+      items.forEach(it => {
+        if (it.status === 'done') {
+          c.checked++;
+          if (it.verdict === 'copies') c.copies++;
+          else if (it.verdict === 'unique') c.unique++;
+          else if (it.verdict === 'error') c.error++;
+          else c.unknown++;
+        } else if (it.status === 'error') {
+          c.checked++;
+          c.error++;
+        } else if (it.status === 'stopped') {
+          c.stopped++;
+        } else {
+          c.pending++;
+        }
+      });
+      return c;
+    }
+
+    function uniqBatchSummaryText() {
+      const c = uniqBatchCounts();
+      const parts = [];
+      if (c.unique) parts.push('уникальных: ' + c.unique);
+      if (c.copies) parts.push('с копиями: ' + c.copies);
+      if (c.unknown) parts.push('неясно: ' + c.unknown);
+      if (c.error) parts.push('ошибок: ' + c.error);
+      if (c.pending) parts.push('осталось: ' + c.pending);
+      if (c.stopped) parts.push('остановлено: ' + c.stopped);
+      return parts.join(' · ') || 'нет данных';
+    }
+
+    function uniqRenderBatch() {
+      const b = uq.batch;
+      if (!uqEl.batchCard) return;
+      if (!b || !b.items || !b.items.length) {
+        uqEl.batchCard.style.display = 'none';
+        return;
+      }
+      uqEl.batchCard.style.display = '';
+      const c = uniqBatchCounts();
+
+      const fullyStopped = b.stopRequested && c.stopped > 0;
+      let head = '';
+      if (b.active) head = 'Проверено ' + c.checked + ' из ' + c.total;
+      else if (fullyStopped) head = 'Остановлено: проверено ' + c.checked + ' из ' + c.total;
+      else head = 'Готово: проверено ' + c.checked + ' из ' + c.total;
+      uqEl.batchSummary.textContent = head + ' · ' + uniqBatchSummaryText();
+
+      let status = '';
+      if (b.active) {
+        const idx = b.currentIndex;
+        if (b.pauseUntil && Date.now() < b.pauseUntil) {
+          status = 'Пауза ' + (UQ_BATCH_PAUSE_MS / 1000) + ' с — чтобы не провоцировать капчу Google. Дальше: ' +
+            (idx + 1) + ' из ' + c.total + '.';
+        } else if (idx >= 0 && idx < b.items.length) {
+          const it = b.items[idx];
+          status = 'Сейчас ' + (idx + 1) + ' из ' + c.total + ': ' + (it.name || 'картинка') +
+            (it.stage === 'prepare' ? ' — читаю файл…' : ' — проверяю Яндекс и Google…');
+        } else {
+          status = 'Проверяю…';
+        }
+        if (b.stopRequested) status += ' Остановлю после текущей картинки.';
+      } else if (fullyStopped) {
+        status = 'Очередь остановлена. У готовых строк нажмите «Показать», чтобы открыть их в панелях.';
+      } else {
+        status = 'Все картинки проверены. У любой строки можно нажать «Показать» или скачать таблицу в CSV.';
+      }
+      uqEl.batchStatus.textContent = status;
+
+      const progress = c.total ? Math.round(((c.checked + c.stopped) / c.total) * 100) : 0;
+      uqEl.batchBar.style.width = progress + '%';
+
+      uqEl.batchStop.style.display = b.active ? '' : 'none';
+      uqEl.batchStop.disabled = !!b.stopRequested;
+      uqEl.batchStop.textContent = b.stopRequested ? 'Останавливаю…' : 'Остановить после текущей';
+      uqEl.batchCsv.disabled = c.checked === 0;
+
+      uqEl.batchBody.innerHTML = b.items.map((it, i) => uniqBatchRowHtml(it, i, b)).join('');
+    }
+
+    function uniqBatchRowHtml(it, i, b) {
+      const current = !!(b && b.active && b.currentIndex === i);
+      const thumb = it.thumb
+        ? '<img class="uniq-batch-thumb" alt="" src="' + uniqEsc(it.thumb) + '">'
+        : '<div class="uniq-batch-thumb"></div>';
+
+      let verdict = '';
+      if (it.status === 'pending') {
+        verdict = '<span class="uniq-bv">в очереди</span>';
+      } else if (it.status === 'stopped') {
+        verdict = '<span class="uniq-bv">—</span>';
+      } else if (it.status === 'checking') {
+        verdict = '<span class="uniq-bv is-pending">' + (it.stage === 'prepare' ? 'читаю…' : 'проверяю…') + '</span>';
+      } else {
+        const labels = { copies: 'ЕСТЬ КОПИИ', unique: 'УНИКАЛЬНО', unknown: 'НЕЯСНО', error: 'ОШИБКА' };
+        const cls = { copies: ' is-copies', unique: ' is-unique', unknown: '', error: ' is-error' };
+        verdict = '<span class="uniq-bv' + (cls[it.verdict] || '') + '">' + (labels[it.verdict] || 'НЕЯСНО') + '</span>';
+      }
+
+      let action = '';
+      if (!b.active && it.status === 'done') {
+        action = '<button class="uniq-batch-show" type="button" data-batch-show="' + uniqEsc(it.id) + '">Показать</button>';
+      }
+
+      return '<tr class="uniq-batch-row' + (current ? ' is-current' : '') + '">' +
+        '<td class="uniq-batch-num">' + (i + 1) + '</td>' +
+        '<td>' + thumb + '</td>' +
+        '<td class="uniq-batch-file" title="' + uniqEsc(it.name) + '">' + uniqEsc(it.name) + '</td>' +
+        '<td>' + verdict + '</td>' +
+        '<td>' + uniqBatchYandexCell(it) + '</td>' +
+        '<td>' + uniqBatchGoogleCell(it) + '</td>' +
+        '<td>' + action + '</td>' +
+        '</tr>';
+    }
+
+    function uniqBatchErrorLabel(message) {
+      const m = String(message || '');
+      if (/робот|капч|captcha|подтверд/i.test(m)) return 'нужна проверка (капча)';
+      if (/не принял|не вернул|неожиданный ответ/i.test(m)) return 'ошибка загрузки';
+      if (/не ответил|не ответило|не дождались/i.test(m)) return 'нет ответа';
+      return 'ошибка';
+    }
+
+    function uniqBatchLink(text, url, title) {
+      if (!url) return uniqEsc(text);
+      return '<a href="' + uniqEsc(url) + '" target="_blank" rel="noopener" title="' +
+        uniqEsc(title || 'Открыть выдачу') + '">' + uniqEsc(text) + ' ↗</a>';
+    }
+
+    function uniqBatchYandexCell(it) {
+      if (it.yandexError) {
+        return '<span class="uniq-batch-cell is-muted" title="' + uniqEsc(it.yandexError) + '">' +
+          uniqEsc(uniqBatchErrorLabel(it.yandexError)) + '</span>';
+      }
+      if (typeof it.dups === 'number') {
+        let text = it.dups > 0 ? 'копии: ' + it.dups : (it.notFound ? 'ничего не нашлось' : 'копий нет');
+        if (it.dups === 0 && !it.notFound && typeof it.sites === 'number' && it.sites > 0) {
+          text += ' · похожих сайтов: ' + it.sites;
+        }
+        return '<span class="uniq-batch-cell">' + uniqBatchLink(text, it.yandexUrl, 'Открыть выдачу Яндекса') + '</span>';
+      }
+      if (it.status === 'checking') {
+        return '<span class="uniq-batch-cell is-muted">' + (it.stage === 'prepare' ? '…' : 'ищу…') + '</span>';
+      }
+      if (it.status === 'done') {
+        return '<span class="uniq-batch-cell is-muted" title="' + uniqEsc(it.error || 'Яндекс не ответил.') + '">нет ответа</span>';
+      }
+      return '<span class="uniq-batch-cell is-muted">—</span>';
+    }
+
+    function uniqBatchGoogleCell(it) {
+      if (it.googleError) {
+        return '<span class="uniq-batch-cell is-muted" title="' + uniqEsc(it.googleError) + '">' +
+          uniqEsc(uniqBatchErrorLabel(it.googleError)) + '</span>';
+      }
+      let text = '';
+      if (it.blocked === 'captcha') text = 'нужна проверка (капча)';
+      else if (it.blocked === 'consent') text = 'нужно согласие';
+      else if (it.blocked === 'failed') text = 'не загрузил картинку';
+      else if (it.exact === true) text = 'точные совпадения';
+      else if (it.exact === false) text = 'совпадений нет';
+      if (text) {
+        return '<span class="uniq-batch-cell">' + uniqBatchLink(text, it.googleUrl, 'Открыть выдачу Google') + '</span>';
+      }
+      if (it.status === 'checking') {
+        return '<span class="uniq-batch-cell is-muted">' + (it.stage === 'prepare' ? '…' : 'ищу…') + '</span>';
+      }
+      if (it.status === 'done') {
+        return '<span class="uniq-batch-cell is-muted" title="' + uniqEsc(it.error || 'Google не ответил.') + '">нет ответа</span>';
+      }
+      return '<span class="uniq-batch-cell is-muted">—</span>';
+    }
+
+    function uniqBatchYandexText(it) {
+      if (it.yandexError) return 'ошибка: ' + it.yandexError;
+      if (typeof it.dups === 'number') {
+        if (it.dups > 0) return 'копии: ' + it.dups;
+        if (it.notFound) return 'ничего не нашлось';
+        return 'копий нет' + (typeof it.sites === 'number' ? '; похожих сайтов: ' + it.sites : '');
+      }
+      if (it.status === 'pending' || it.status === 'stopped' || it.status === 'checking') return '';
+      return 'нет ответа';
+    }
+
+    function uniqBatchGoogleText(it) {
+      if (it.googleError) return 'ошибка: ' + it.googleError;
+      if (it.blocked === 'captcha') return 'нужна проверка (капча)';
+      if (it.blocked === 'consent') return 'нужно согласие';
+      if (it.blocked === 'failed') return 'не загрузил картинку';
+      if (it.exact === true) return 'точные совпадения';
+      if (it.exact === false) return 'совпадений нет';
+      if (it.status === 'pending' || it.status === 'stopped' || it.status === 'checking') return '';
+      return 'нет ответа';
+    }
+
+    function uniqBatchVerdictText(it) {
+      const labels = { copies: 'ЕСТЬ КОПИИ', unique: 'УНИКАЛЬНО', unknown: 'НЕЯСНО', error: 'ОШИБКА' };
+      if (it.status === 'pending') return 'в очереди';
+      if (it.status === 'checking') return 'проверяется';
+      if (it.status === 'stopped') return 'остановлено';
+      return labels[it.verdict] || 'НЕЯСНО';
+    }
+
+    function uniqBatchDownloadCsv() {
+      const b = uq.batch;
+      if (!b || !b.items.length) {
+        uniqToast('В пакете пока нет картинок.');
+        return;
+      }
+      const rows = [[
+        '№', 'Файл', 'Вердикт', 'Яндекс', 'Яндекс: копий', 'Яндекс: похожих сайтов',
+        'Google', 'Ссылка Яндекс', 'Ссылка Google', 'Ошибка'
+      ]];
+      b.items.forEach((it, i) => {
+        const err = it.error || [it.yandexError, it.googleError].filter(Boolean).join(' | ');
+        rows.push([
+          i + 1,
+          it.name || '',
+          uniqBatchVerdictText(it),
+          uniqBatchYandexText(it),
+          typeof it.dups === 'number' ? it.dups : '',
+          typeof it.sites === 'number' ? it.sites : '',
+          uniqBatchGoogleText(it),
+          it.yandexUrl || '',
+          it.googleUrl || '',
+          err
+        ]);
+      });
+      const csv = '\uFEFF' + rows.map(row => row.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = 'unikalnost-paket-' + stamp + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+        a.remove();
+      }, 1500);
     }
 
     function uniqSendCheck() {
@@ -2538,10 +3196,13 @@
           text += ' <span class="muted">Google не смог загрузить картинку по ссылке.</span>';
         } else if (gBlocked) {
           text += ' <span class="muted">Google просит подтверждение — его панель нужно открыть вручную.</span>';
+        } else if (g.state === 'error') {
+          text += ' <span class="muted">Google не ответил — проверьте его панель.</span>';
         }
       } else if (gTrue) {
         text = 'Google нашёл точные совпадения — картинка уже есть в интернете.';
         if (yZero) text += ' <span class="muted">Яндекс точных копий не видит.</span>';
+        else if (y.state === 'error') text += ' <span class="muted">Яндекс не ответил.</span>';
       } else if (y.state === 'error' && g.state === 'error') {
         text = 'Не удалось получить выдачу. Проверьте, что расширение включено, и попробуйте ещё раз.';
       } else if (yZero || gFalse) {
@@ -2557,6 +3218,10 @@
           text += ' Яндекс показал <b>' + y.sites + '</b> ' +
             uniqPlural(y.sites, 'похожий сайт', 'похожих сайта', 'похожих сайтов') +
             ' — гляньте, вдруг там ваша картинка.';
+        }
+
+        if (y.state === 'error') {
+          text += ' <span class="muted">Яндекс не ответил — проверьте его панель.</span>';
         }
 
         if (gBlockedKind === 'failed') {
@@ -2669,6 +3334,7 @@
       }
 
       uniqRenderStatus();
+      uniqSyncBatchItemFromCur();
       uniqSaveHistoryIfDone();
     }
 
@@ -2759,6 +3425,34 @@
       if (n < 1024) return n + ' Б';
       if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' КБ';
       return (n / 1024 / 1024).toFixed(1) + ' МБ';
+    }
+
+    // Если после таймаута проверки картинки из пакета один из поисковиков
+    // всё-таки ответил (например, во время паузы перед следующей), обновляем строку таблицы.
+    function uniqSyncBatchItemFromCur() {
+      const b = uq.batch;
+      const c = uq.cur;
+      if (!b || !c || !b.items) return;
+      const item = b.items.find(x => x.id === c.id);
+      if (!item || item.status !== 'done') return;
+      const y = c.yandex || {};
+      const g = c.google || {};
+      const next = {
+        verdict: uniqVerdictKind(),
+        dups: typeof y.dups === 'number' ? y.dups : null,
+        sites: typeof y.sites === 'number' ? y.sites : null,
+        notFound: y.notFound === true,
+        exact: typeof g.exact === 'boolean' ? g.exact : null,
+        blocked: g.blocked || null,
+        yandexUrl: y.url || '',
+        googleUrl: g.url || '',
+        yandexError: y.state === 'error' ? (y.error || 'Ошибка Яндекса') : '',
+        googleError: g.state === 'error' ? (g.error || 'Ошибка Google') : ''
+      };
+      const keys = Object.keys(next);
+      let changed = false;
+      keys.forEach(k => { if (item[k] !== next[k]) { item[k] = next[k]; changed = true; } });
+      if (changed) uniqRenderBatch();
     }
 
     function uniqSaveHistoryIfDone() {
@@ -2856,6 +3550,10 @@
     }
 
     function uniqRestore(item) {
+      if (uq.batch && uq.batch.active) {
+        uniqToast('Пакетная проверка идёт — дождитесь окончания или остановите её.');
+        return false;
+      }
       const yUrl = item.yandexUrl || '';
       const gUrl = item.googleUrl || '';
       const yHas = typeof item.dups === 'number' || typeof item.sites === 'number' || item.notFound === true;
@@ -2866,11 +3564,11 @@
         source: item.source || 'history',
         sourceUrl: item.sourceUrl || '',
         name: item.name,
-        dataUrl: '',
+        dataUrl: item.dataUrl || '',
         thumb: item.thumb,
-        width: 0,
-        height: 0,
-        size: 0,
+        width: item.width || 0,
+        height: item.height || 0,
+        size: item.size || 0,
         startedAt: Date.now(),
         reqId: null,
         saved: true,
@@ -2883,9 +3581,9 @@
         },
         google: {
           url: gUrl,
-          state: (uq.ext && gUrl) ? 'waiting' : (gHas ? 'ready' : 'idle'),
+          state: (uq.ext && gUrl) ? 'waiting' : (item.blocked ? 'blocked' : (gHas ? 'ready' : 'idle')),
           exact: typeof item.exact === 'boolean' ? item.exact : null,
-          blocked: null
+          blocked: item.blocked || null
         }
       };
 
@@ -2905,9 +3603,14 @@
 
       uniqRenderStatus();
       uqEl.resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return true;
     }
 
     function uniqCheckUrl(raw, silent) {
+      if (uq.batch && uq.batch.active) {
+        uniqToast('Пакетная проверка идёт — дождитесь окончания или остановите её.');
+        return;
+      }
       let url = String(raw || '').trim();
       if (!url) { uqEl.urlInput.focus(); return; }
       if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
@@ -2919,6 +3622,8 @@
         uniqToast('Это не похоже на ссылку.');
         return;
       }
+
+      uniqCloseBatchView();
 
       const yUrl = 'https://yandex.ru/images/search?rpt=imageview&url=' + encodeURIComponent(url);
       const gUrl = 'https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(url);

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Уникальность картинок — Link Tracker",
   "short_name": "Уникальность",
-  "version": "1.1.0",
-  "description": "Перетащите картинку на сайт — Яндекс и Google откроются рядом прямо на странице и покажут, есть ли копии в интернете.",
+  "version": "1.2.0",
+  "description": "Проверяет картинки на уникальность в Яндексе и Google: по одной или пакетом, с паузой и сводной таблицей.",
   "minimum_chrome_version": "102",
   "permissions": [
     "declarativeNetRequest",
@@ -18,7 +18,7 @@
     "*://*.google.com/*",
     "*://*.google.ru/*",
     "*://*.google.com.ua/*",
-    "*://*.github.io/*",
+    "https://nizkovskii.github.io/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],
@@ -44,10 +44,9 @@
   "content_scripts": [
     {
       "matches": [
-        "*://*.github.io/*",
+        "https://nizkovskii.github.io/link-tracker/*",
         "http://localhost/*",
-        "http://127.0.0.1/*",
-        "file:///*"
+        "http://127.0.0.1/*"
       ],
       "js": [
         "content/bridge.js"
