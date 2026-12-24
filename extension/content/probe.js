@@ -15,6 +15,10 @@
   if (!isYandex && !isGoogle) return;
   if (isYandex && !/[?&]rpt=imageview/i.test(location.search)) return;
 
+  // Работаем только во встроенных панелях на нашем сайте, а не на обычных
+  // вкладках Google/Яндекса, которые пользователь открывает сам.
+  if (window.top === window) return;
+
   if (isGoogle) {
     const path = location.pathname || '';
     const blockedPage = /\/sorry(\/|$)/i.test(path) ||
@@ -28,6 +32,35 @@
   const MAX_MS = 30000;
   let lastSend = '';
   let sent = 0;
+
+  const GOOGLE_EXACT_SEEN_KEY = 'ltUniqGoogleExactSeen';
+
+  function googleVsrid() {
+    try {
+      return new URL(location.href).searchParams.get('vsrid') || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // Мы уже были на «Точных совпадениях» для этой выдачи Google (или сами
+  // туда перешли). Если пользователь затем откроет «Совпадения» или «Все»,
+  // не возвращаем его обратно — даже после полной перезагрузки страницы Google.
+  function exactAlreadySeen() {
+    try {
+      const seen = sessionStorage.getItem(GOOGLE_EXACT_SEEN_KEY);
+      const v = googleVsrid();
+      return !!seen && !!v && seen === v;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markExactSeen() {
+    const v = googleVsrid();
+    if (!v) return;
+    try { sessionStorage.setItem(GOOGLE_EXACT_SEEN_KEY, v); } catch (e) { /* ignore */ }
+  }
 
   function pageText() {
     try {
@@ -128,6 +161,7 @@
   // но только когда выдача уже загрузилась (иначе Google скажет «нет изображения»).
   function maybeOpenExactTab() {
     if (googleNav.forced) return;
+    if (exactAlreadySeen()) { googleNav.forced = true; return; }
     const now = Date.now();
     if (now - startedAt > 18000) { googleNav.forced = true; return; }
     if (googleNav.clicks >= 2) return;
@@ -169,6 +203,7 @@
 
     googleNav.clicks++;
     googleNav.lastClickAt = now;
+    markExactSeen();
     try { tab.click(); } catch (e) { /* ignore */ }
   }
 
@@ -218,6 +253,7 @@
       return null;
     }
     googleNav.forced = true;
+    markExactSeen();
 
     if (GOOGLE_EXACT_EMPTY.test(t)) return { exact: false };
 
@@ -233,6 +269,25 @@
   }
 
   /* ---------- цикл ---------- */
+
+  if (isGoogle) {
+    // Пользователь сам нажал «Совпадения» / «Все» / «Режим ИИ» — запоминаем
+    // это, чтобы после перезагрузки страницы не переключить вкладку обратно.
+    document.addEventListener('click', function (ev) {
+      try {
+        const el = ev.target && ev.target.closest ? ev.target.closest('a[href], [role="tab"], button') : null;
+        if (!el) return;
+        const href = el.getAttribute('href') || '';
+        const label = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+        const udmTab = /[?&]udm=(44|lens_u|50)([&#]|$)/.test(href);
+        const roleTab = (el.getAttribute('role') === 'tab' || el.tagName === 'BUTTON') &&
+          /^(Совпадения|Все|Режим ИИ|Visual matches|All|AI Mode)$/i.test(label);
+        if (udmTab || roleTab) markExactSeen();
+      } catch (e) {
+        /* ignore */
+      }
+    }, true);
+  }
 
   function scan() {
     try {

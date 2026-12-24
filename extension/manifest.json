@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Уникальность картинок — Link Tracker",
   "short_name": "Уникальность",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Проверяет картинки на уникальность в Яндексе и Google: по одной или пакетом, с паузой и сводной таблицей.",
   "minimum_chrome_version": "102",
   "permissions": [

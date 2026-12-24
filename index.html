@@ -2925,7 +2925,7 @@
       else if (it.blocked === 'consent') text = 'нужно согласие';
       else if (it.blocked === 'failed') text = 'не загрузил картинку';
       else if (it.exact === true) text = 'точные совпадения';
-      else if (it.exact === false) text = 'совпадений нет';
+      else if (it.exact === false) text = 'точных совпадений нет';
       if (text) {
         return '<span class="uniq-batch-cell">' + uniqBatchLink(text, it.googleUrl, 'Открыть выдачу Google') + '</span>';
       }
@@ -2955,7 +2955,7 @@
       if (it.blocked === 'consent') return 'нужно согласие';
       if (it.blocked === 'failed') return 'не загрузил картинку';
       if (it.exact === true) return 'точные совпадения';
-      if (it.exact === false) return 'совпадений нет';
+      if (it.exact === false) return 'точных совпадений нет';
       if (it.status === 'pending' || it.status === 'stopped' || it.status === 'checking') return '';
       return 'нет ответа';
     }
@@ -3191,7 +3191,7 @@
         text = 'Яндекс нашёл это же изображение ещё в <b>' + yDups + '</b> ' +
           uniqPlural(yDups, 'размере', 'размерах', 'размерах') + ' — значит, копии уже гуляют по интернету.';
         if (gFalse) {
-          text += ' <span class="muted">Google точных совпадений не видит.</span>';
+          text += ' <span class="muted">Google точных совпадений не видит (вкладка «Совпадения» — визуально похожие картинки).</span>';
         } else if (gBlockedKind === 'failed') {
           text += ' <span class="muted">Google не смог загрузить картинку по ссылке.</span>';
         } else if (gBlocked) {
@@ -3218,6 +3218,10 @@
           text += ' Яндекс показал <b>' + y.sites + '</b> ' +
             uniqPlural(y.sites, 'похожий сайт', 'похожих сайта', 'похожих сайтов') +
             ' — гляньте, вдруг там ваша картинка.';
+        }
+
+        if (gFalse) {
+          text += ' <span class="muted">Вкладка Google «Совпадения» показывает визуально похожие картинки, даже если точных копий нет.</span>';
         }
 
         if (y.state === 'error') {
@@ -3256,8 +3260,8 @@
       else if (y.state === 'error') uniqChip(uqEl.chipYandex, 'Яндекс: ошибка', 'is-err');
       else uniqChip(uqEl.chipYandex, 'Яндекс: —', '');
 
-      if (gTrue) uniqChip(uqEl.chipGoogle, 'Google: точные совпадения', 'is-bad');
-      else if (gFalse) uniqChip(uqEl.chipGoogle, 'Google: совпадений нет', 'is-ok');
+      if (gTrue) uniqChip(uqEl.chipGoogle, 'Google: точные совпадения есть', 'is-bad');
+      else if (gFalse) uniqChip(uqEl.chipGoogle, 'Google: точных совпадений нет', 'is-ok');
       else if (g.blocked === 'captcha') uniqChip(uqEl.chipGoogle, 'Google: нужна проверка (капча)', 'is-err');
       else if (g.blocked === 'consent') uniqChip(uqEl.chipGoogle, 'Google: нужно согласие', 'is-err');
       else if (g.blocked === 'failed') uniqChip(uqEl.chipGoogle, 'Google: не смог загрузить', 'is-err');
