@@ -1,4 +1,4 @@
--- Apply after link-assignment.sql.
+-- Apply after 001-link-assignment.sql.
 alter table public.links
   add column if not exists activity_history jsonb not null default '[]'::jsonb;
 

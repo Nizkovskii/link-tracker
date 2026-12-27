@@ -636,3 +636,78 @@ button.btn-primary:hover, .modal button.btn-primary:hover,
   :root[data-density="normal"] #tab-links .table-wrap tr { padding: 18px; gap: 12px; }
   :root[data-density="compact"] #tab-links .table-wrap tr { padding: 14px; gap: 8px; }
 }
+
+/* Keep short fields compact and give descriptions the remaining space. */
+@media (min-width: 701px) {
+  #tab-links .table-wrap table {
+    width: 100%;
+    min-width: 880px;
+    table-layout: fixed;
+  }
+  #tab-links .table-wrap th:nth-child(1) { width: 118px !important; }
+  #tab-links .table-wrap th:nth-child(2) { width: 100px !important; }
+  #tab-links .table-wrap th:nth-child(3) { width: 160px !important; }
+  #tab-links .table-wrap th:nth-child(4) { width: 20% !important; }
+  #tab-links .table-wrap th:nth-child(5) { width: auto !important; }
+  #tab-links .table-wrap th:nth-child(6) { width: 150px !important; }
+  #tab-links .table-wrap th:nth-child(7) { width: 110px !important; }
+  :root[data-density] #tab-links .table-wrap th,
+  :root[data-density] #tab-links .table-wrap td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  #tab-links .table-wrap .note-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  #tab-links .table-wrap .link-cell,
+  #tab-links .table-wrap .link-cell > div {
+    min-width: 0;
+  }
+  #tab-links .table-wrap .link-cell a { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 700px) {
+  #tab-links .table-wrap td:nth-child(3),
+  #tab-links .table-wrap td:nth-child(4),
+  #tab-links .table-wrap td:nth-child(5) {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    align-self: stretch;
+  }
+  #tab-links .table-wrap td:nth-child(6) { justify-self: start; }
+  #tab-links .table-wrap td:nth-child(7) { justify-self: end; }
+}
+
+@media (min-width: 701px) and (max-width: 1150px) {
+  #tab-links .table-wrap { overflow: visible; }
+  #tab-links .table-wrap table,
+  #tab-links .table-wrap tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  #tab-links .table-wrap thead { display: none; }
+  #tab-links .table-wrap tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--window-line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  :root[data-density] #tab-links .table-wrap td {
+    display: block;
+    padding: 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+  }
+  #tab-links .table-wrap td:nth-child(4),
+  #tab-links .table-wrap td:nth-child(5) { grid-column: 1 / -1; }
+  #tab-links .table-wrap td:nth-child(6) { grid-column: span 2; }
+  #tab-links .table-wrap td:nth-child(7) { justify-self: end; }
+}
