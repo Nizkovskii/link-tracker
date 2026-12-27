@@ -923,25 +923,12 @@ button{box-shadow:none}
 </style>
 <style>
 #settingsModal .modal{max-width:680px}
-.palette-editor{margin:18px 0;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.palette-editor summary{cursor:pointer;font-size:16px;font-weight:650;color:var(--text)}
-.palette-help{color:var(--muted);font-size:12px;margin:6px 0 12px}
-.palette-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
-.palette-group{margin:14px 0 5px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.palette-item{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 0}
-.palette-item span{flex:1;font-size:13px;color:var(--text)}
-.palette-item input[type=color]{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--panel-2);cursor:pointer;flex:none}
-.palette-item input[type=text]{width:78px!important;min-width:0;padding:5px!important;font:12px ui-monospace,monospace!important;background:var(--panel-2);border:1px solid var(--border);border-radius:6px;color:var(--text)}
-.palette-actions,.settings-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.palette-actions{margin-top:12px}
-.settings-actions{justify-content:flex-end;margin-top:18px}
 .btn-primary{color:var(--on-accent,#fff)}
 .status-work{color:var(--status-work,#f59e0b);border-color:color-mix(in srgb,var(--status-work,#f59e0b) 55%,transparent)}
 .status-check{color:var(--status-check,#3b82f6);border-color:color-mix(in srgb,var(--status-check,#3b82f6) 55%,transparent)}
 .status-done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
 .link-cell a,.uniq-banner a,.uniq-batch-cell a{color:var(--link,var(--accent))}
 button.btn-danger{color:var(--danger)}
-@media(max-width:480px){.palette-grid{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="./macos.css">
 </head>
@@ -1223,14 +1210,14 @@ button.btn-danger{color:var(--danger)}
         </select>
       </div>
       <div class="field">
-        <label>Акцентный цвет</label>
-        <div class="color-row">
-          <input type="color" id="cfgAccent" value="#6366f1">
-          <button class="preset" style="background:#6366f1" data-color="#6366f1"></button>
-          <button class="preset" style="background:#10b981" data-color="#10b981"></button>
-          <button class="preset" style="background:#f59e0b" data-color="#f59e0b"></button>
-          <button class="preset" style="background:#ec4899" data-color="#ec4899"></button>
-          <button class="preset" style="background:#3b82f6" data-color="#3b82f6"></button>
+        <label id="paletteLabel">Цветовая тема</label>
+        <input type="hidden" id="cfgPalette" value="system">
+        <div class="theme-presets" role="group" aria-labelledby="paletteLabel">
+          <button type="button" class="theme-swatch" data-palette="system" aria-pressed="false">Системная</button>
+          <button type="button" class="theme-swatch" data-palette="lavender" aria-pressed="false">Лаванда</button>
+          <button type="button" class="theme-swatch" data-palette="mint" aria-pressed="false">Мята</button>
+          <button type="button" class="theme-swatch" data-palette="sunset" aria-pressed="false">Закат</button>
+          <button type="button" class="theme-swatch" data-palette="ocean" aria-pressed="false">Океан</button>
         </div>
       </div>
 
@@ -1252,7 +1239,8 @@ button.btn-danger{color:var(--danger)}
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
-        <button id="closeSettings">Закрыть и сохранить</button>
+        <button type="button" id="cancelSettings">Отмена</button>
+        <button id="closeSettings" class="btn-primary">Закрыть и сохранить</button>
       </div>
     </div>
   </div>
@@ -1302,14 +1290,14 @@ button.btn-danger{color:var(--danger)}
       subtitle: 'Общий список: кто взял ссылку, что на ней и в каком статусе',
       theme: 'dark',
       density: 'normal',
-      accent: '#6485ff',
+      palette: 'system',
       members: ['Сережа', 'Маша'],
       currentUser: 'Сережа',
       threshold: 7
     };
 
     let settings = { ...defaults, ...JSON.parse(localStorage.getItem('lt_settings') || '{}') };
-    if (['#6366f1','#79a8ff'].includes(settings.accent)) settings.accent = '#0a84ff';
+    if (!['system','lavender','mint','sunset','ocean'].includes(settings.palette)) settings.palette = 'system';
     if (!Array.isArray(settings.members) || !settings.members.length) settings.members = [...defaults.members];
     if (!settings.members.includes(settings.currentUser)) settings.currentUser = settings.members[0];
     if (typeof settings.threshold !== 'number') settings.threshold = defaults.threshold;
@@ -1353,8 +1341,7 @@ button.btn-danger{color:var(--danger)}
       document.getElementById('siteSubtitle').textContent = settings.subtitle;
       document.documentElement.setAttribute('data-theme', settings.theme);
       document.documentElement.setAttribute('data-density', settings.density);
-      document.documentElement.style.setProperty('--accent', settings.accent);
-      document.documentElement.style.setProperty('--accent-hover', settings.accent);
+      document.documentElement.dataset.palette = settings.palette;
       rebuildUserControls();
       saveSettings();
     }
@@ -2312,7 +2299,15 @@ button.btn-danger{color:var(--danger)}
     const cfgMembers = document.getElementById('cfgMembers');
     const cfgTheme = document.getElementById('cfgTheme');
     const cfgDensity = document.getElementById('cfgDensity');
-    const cfgAccent = document.getElementById('cfgAccent');
+    const cfgPalette = document.getElementById('cfgPalette');
+    const paletteButtons = [...document.querySelectorAll('.theme-swatch')];
+    function showPalette(palette) {
+      cfgPalette.value = palette;
+      document.documentElement.dataset.palette = palette;
+      paletteButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.palette === palette)));
+    }
+    paletteButtons.forEach(b => b.addEventListener('click', () => showPalette(b.dataset.palette)));
+    cfgTheme.addEventListener('change', () => { document.documentElement.dataset.theme = cfgTheme.value; });
     const cfgThreshold = document.getElementById('cfgThreshold');
     const cfgThresholdVal = document.getElementById('cfgThresholdVal');
     const cfgThresholdPct = document.getElementById('cfgThresholdPct');
@@ -2370,7 +2365,7 @@ button.btn-danger{color:var(--danger)}
       cfgMembers.value = settings.members.join(', ');
       cfgTheme.value = settings.theme;
       cfgDensity.value = settings.density;
-      cfgAccent.value = settings.accent;
+      showPalette(settings.palette);
       cfgThreshold.value = settings.threshold;
       updateThresholdLabel();
       modal.classList.add('open');
@@ -2385,7 +2380,7 @@ button.btn-danger{color:var(--danger)}
       if (!settings.members.includes(settings.currentUser)) settings.currentUser = settings.members[0];
       settings.theme = cfgTheme.value;
       settings.density = cfgDensity.value;
-      settings.accent = cfgAccent.value;
+      settings.palette = cfgPalette.value;
       settings.threshold = Number(cfgThreshold.value);
 
       applySettings();
@@ -2396,8 +2391,15 @@ button.btn-danger{color:var(--danger)}
       modal.classList.remove('open');
     });
 
-    document.querySelectorAll('.preset').forEach(p => {
-      p.addEventListener('click', () => { cfgAccent.value = p.dataset.color; });
+    function cancelSettings() {
+      document.documentElement.dataset.theme = settings.theme;
+      document.documentElement.dataset.palette = settings.palette;
+      modal.classList.remove('open');
+    }
+    document.getElementById('cancelSettings').addEventListener('click', cancelSettings);
+    modal.addEventListener('click', e => { if (e.target === modal) cancelSettings(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) cancelSettings();
     });
 
     document.getElementById('themeBtn').addEventListener('click', () => {
@@ -4123,96 +4125,7 @@ button.btn-danger{color:var(--danger)}
 })();
 </script>
 
-<script>
-(function(){
-  const root=document.documentElement, modal=document.getElementById('settingsModal');
-  const fields=[
-    ['bg','Фон страницы','Поверхности'],['rail','Боковая панель','Поверхности'],
-    ['panel','Карточки и окна','Поверхности'],['panel-2','Поля и кнопки','Поверхности'],['border','Границы','Поверхности'],
-    ['text','Основной текст','Текст'],['muted','Вторичный текст','Текст'],['link','Ссылки','Текст'],
-    ['accent','Акцент','Акценты'],['on-accent','Текст на акценте','Акценты'],
-    ['ok','Готово','Статусы'],['warn','Предупреждения','Статусы'],['danger','Ошибки','Статусы'],
-    ['status-work','В работе','Статусы'],['status-check','На проверке','Статусы']
-  ];
-  const defaultsByTheme={
-    dark:{bg:'#141b32',rail:'#242038',panel:'#272336','panel-2':'#302d40',border:'#3b354b',text:'#f4f3fa',muted:'#aaa7bb',link:'#92aaff',accent:'#6485ff','on-accent':'#ffffff',ok:'#30c48d',warn:'#f5ad39',danger:'#ff6262','status-work':'#f5ad39','status-check':'#69aaff'},
-    light:{bg:'#f4f4f6',rail:'#ececf0',panel:'#ffffff','panel-2':'#e8e8ed',border:'#d9d9df',text:'#242428',muted:'#656570',link:'#0066cc',accent:'#007aff','on-accent':'#ffffff',ok:'#168158',warn:'#a86600',danger:'#c93636','status-work':'#a86600','status-check':'#0066cc'}
-  };
-  const key='lt_custom_palettes_v1';
-  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){return {}}}
-  let saved=read(), draft={}, editingTheme='dark';
-  function palette(theme){
-    const base=defaultsByTheme[theme]||defaultsByTheme.dark, out={...base};
-    const stored=saved[theme]||{};
-    fields.forEach(([k])=>{if(/^#[0-9a-f]{6}$/i.test(stored[k]||''))out[k]=stored[k]});
-    return out;
-  }
-  function apply(p){
-    fields.forEach(([k])=>root.style.setProperty('--'+k,p[k]));
-    root.style.setProperty('--accent-hover',p.accent);
-  }
-  function currentTheme(){return root.getAttribute('data-theme')==='light'?'light':'dark'}
-  function restore(){apply(palette(currentTheme()));}
-  const accentInput=document.getElementById('cfgAccent');
-  const section=document.createElement('details');section.className='palette-editor';
-  const summary=document.createElement('summary');summary.textContent='Цвета интерфейса';section.append(summary);
-  const help=document.createElement('p');help.className='palette-help';help.textContent='Изменения видны сразу. Выберите цвет или введите HEX. Палитры сохраняются отдельно для каждой темы.';section.append(help);
-  const controls={};let group='',grid;
-  fields.forEach(([k,label,g])=>{
-    if(group!==g){group=g;const h=document.createElement('div');h.className='palette-group';h.textContent=g;section.append(h);grid=document.createElement('div');grid.className='palette-grid';section.append(grid);}
-    const row=document.createElement('label');row.className='palette-item';
-    const name=document.createElement('span');name.textContent=label;
-    const color=document.createElement('input');color.type='color';color.setAttribute('aria-label',label);
-    const hex=document.createElement('input');hex.type='text';hex.maxLength=7;hex.setAttribute('aria-label',label+' HEX');
-    row.append(name,color,hex);grid.append(row);controls[k]={color,hex};
-    color.addEventListener('input',()=>{draft[editingTheme][k]=color.value;hex.value=color.value;preview();});
-    hex.addEventListener('input',()=>{if(/^#[0-9a-f]{6}$/i.test(hex.value)){draft[editingTheme][k]=hex.value.toLowerCase();color.value=hex.value;preview();}});
-    hex.addEventListener('blur',()=>{hex.value=draft[editingTheme][k];});
-  });
-  const actions=document.createElement('div');actions.className='palette-actions';
-  const reset=document.createElement('button');reset.type='button';reset.textContent='Сбросить палитру темы';
-  reset.addEventListener('click',()=>{draft[editingTheme]={...defaultsByTheme[editingTheme]};fill();preview();});
-  actions.append(reset);section.append(actions);
-  const anchor=accentInput.closest('.field');anchor.insertAdjacentElement('afterend',section);
-  function fill(){
-    fields.forEach(([k])=>{controls[k].color.value=draft[editingTheme][k];controls[k].hex.value=draft[editingTheme][k];});
-    accentInput.value=draft[editingTheme].accent;
-  }
-  function preview(){apply(draft[editingTheme]);accentInput.value=draft[editingTheme].accent;}
-  function open(){
-    editingTheme=currentTheme();draft={dark:palette('dark'),light:palette('light')};
-    if(!saved[editingTheme]&&/^#[0-9a-f]{6}$/i.test(accentInput.value))draft[editingTheme].accent=accentInput.value;
-    fill();preview();
-  }
-  document.getElementById('settingsBtn').addEventListener('click',open);
-  document.getElementById('cfgTheme').addEventListener('change',e=>{
-    editingTheme=e.target.value==='light'?'light':'dark';
-    root.setAttribute('data-theme',editingTheme);fill();preview();
-  });
-  accentInput.addEventListener('input',()=>{if(!draft[editingTheme])return;draft[editingTheme].accent=accentInput.value;fill();preview();});
-  document.querySelectorAll('.preset').forEach(p=>p.addEventListener('click',()=>{
-    if(!draft[editingTheme])return;draft[editingTheme].accent=p.dataset.color;fill();preview();
-  }));
-  const save=document.getElementById('closeSettings');
-  const actionRow=save.parentElement;actionRow.classList.add('settings-actions');
-  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Отмена';actionRow.insertBefore(cancel,save);
-  function discard(){
-    root.setAttribute('data-theme',settings.theme==='light'?'light':'dark');
-    restore();modal.classList.remove('open');
-  }
-  cancel.addEventListener('click',discard);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))discard();});
-  save.addEventListener('click',()=>{
-    saved={dark:draft.dark||palette('dark'),light:draft.light||palette('light')};
-    localStorage.setItem(key,JSON.stringify(saved));
-    settings.accent=saved[settings.theme==='light'?'light':'dark'].accent;
-    saveSettings();restore();
-  });
-  document.getElementById('themeBtn').addEventListener('click',()=>{settings.accent=palette(settings.theme==='light'?'light':'dark').accent;saveSettings();restore();});
-  if(!saved[currentTheme()] && /^#[0-9a-f]{6}$/i.test(settings.accent||'') && settings.accent!=='#0a84ff') {saved[currentTheme()]={accent:settings.accent};}
-  restore();
-})();
-</script>
+
 
 </body>
 </html>
