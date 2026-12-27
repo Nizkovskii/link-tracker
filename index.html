@@ -3449,8 +3449,8 @@ button.btn-danger{color:var(--danger)}
       const gBusy = g.state === 'loading' || (g.state === 'waiting' && !gAnswered);
       if (yBusy || gBusy) return 'pending';
 
-      // Копий не нашёл ни один из ответивших поисковиков.
-      if (yAnswered || gAnswered) return 'unique';
+      // Отсутствие ответа не означает отсутствие копий.
+      if (yAnswered && g.exact === false) return 'unique';
 
       return 'unknown';
     }
@@ -3496,6 +3496,8 @@ button.btn-danger{color:var(--danger)}
           text += ' <span class="muted">Google просит подтверждение — его панель нужно открыть вручную.</span>';
         } else if (g.state === 'error') {
           text += ' <span class="muted">Google не ответил — проверьте его панель.</span>';
+        } else if (!gFalse && !gTrue) {
+          text += ' <span class="muted">Результат Google не распознан — проверьте его панель.</span>';
         }
       } else if (gTrue) {
         text = 'Google нашёл точные совпадения — картинка уже есть в интернете.';
