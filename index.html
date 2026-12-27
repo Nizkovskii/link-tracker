@@ -2815,6 +2815,16 @@
     }
   </style>
   <link rel="stylesheet" href="./macos.css">
+  <style>
+    /* Скрываем страницу до подтверждения авторизации */
+    body {
+      visibility: hidden;
+    }
+
+    body.auth-ready {
+      visibility: visible;
+    }
+  </style>
 </head>
 
 <body>
@@ -3219,12 +3229,16 @@
         return false;
       }
       authReady = true;
+      document.body.classList.add('auth-ready');
       return true;
     })();
 
-    db.auth.onAuthStateChange((event) => {
+    db.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
+        document.body.classList.remove('auth-ready');
         window.location.replace('login.html');
+      } else if (session) {
+        document.body.classList.add('auth-ready');
       }
     });
     let currentTab = 'links';
