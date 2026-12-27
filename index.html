@@ -2815,19 +2815,9 @@
     }
   </style>
   <link rel="stylesheet" href="./macos.css">
-  <style>
-    /* Скрываем страницу до подтверждения авторизации */
-    body {
-      visibility: hidden;
-    }
-
-    body.auth-ready {
-      visibility: visible;
-    }
-  </style>
 </head>
 
-<body>
+<body style="visibility:hidden">
   <div class="app-window">
     <div class="window-titlebar">
       <div class="window-lights" aria-hidden="true"><span></span><span></span><span></span></div><span
@@ -3222,6 +3212,13 @@
     // ==== АВТОРИЗАЦИЯ ====
     let authReady = false;
 
+    function revealApp() {
+      document.body.style.visibility = 'visible';
+    }
+    function hideApp() {
+      document.body.style.visibility = 'hidden';
+    }
+
     const authPromise = (async () => {
       const { data: { session } } = await db.auth.getSession();
       if (!session) {
@@ -3229,17 +3226,30 @@
         return false;
       }
       authReady = true;
-      document.body.classList.add('auth-ready');
+      revealApp();
       return true;
     })();
 
     db.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
-        document.body.classList.remove('auth-ready');
+        hideApp();
         window.location.replace('login.html');
       } else if (session) {
-        document.body.classList.add('auth-ready');
+        revealApp();
       }
+    });
+
+    // bfcache: если браузер вернул страницу из кэша — снова проверяем сессию
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+      hideApp();
+      db.auth.getSession().then(({ data }) => {
+        if (!data.session) {
+          window.location.replace('login.html');
+        } else {
+          revealApp();
+        }
+      });
     });
     let currentTab = 'links';
     document.querySelectorAll('.tab-btn').forEach(btn => {
