@@ -1515,6 +1515,14 @@
       border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
     }
 
+    .button-icon {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      flex: none;
+      vertical-align: -0.2em;
+    }
+
     .ui-icon {
       display: inline-block;
       width: 19px;
@@ -2913,7 +2921,7 @@
               <option value="На проверке">На проверке</option>
               <option value="Отработано">Отработано</option>
             </select>
-            <button class="btn-primary" id="addBtn">+ Добавить</button>
+            <button class="btn-primary" id="addBtn"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Добавить</button>
           </div>
           <div class="add-meta" id="addMeta"></div>
           <div class="dup-hint" id="dupHint"></div>
@@ -2929,7 +2937,7 @@
             <div class="chip" data-filter="В работе">В работе</div>
             <div class="chip" data-filter="На проверке">На проверке</div>
             <div class="chip" data-filter="Отработано">Отработано</div>
-            <div class="chip" data-filter="trash" id="trashChip">🗑 Корзина (0)</div>
+            <div class="chip" data-filter="trash" id="trashChip"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg> Корзина (0)</div>
           </div>
           <div class="toolbar-right">
             <select id="authorFilter">
@@ -2941,7 +2949,7 @@
               <option value="old">Сначала старые</option>
               <option value="url">По алфавиту</option>
             </select>
-            <button id="exportBtn">⬇ CSV</button>
+            <button id="exportBtn"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> CSV</button>
           </div>
         </div>
 
@@ -2979,8 +2987,8 @@
           <label class="db-counter" style="cursor:pointer;user-select:none;">
             <input type="checkbox" id="imgOnlyDup" style="accent-color: var(--accent);"> только дубликаты
           </label>
-          <button id="imgTrashToggle">🗑 Корзина (0)</button>
-          <button id="refreshHashesBtn" title="Перечитать отпечатки и обновить архив">🔄 Обновить базу</button>
+          <button id="imgTrashToggle"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg> Корзина (0)</button>
+          <button id="refreshHashesBtn" title="Перечитать отпечатки и обновить архив"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></svg> Обновить базу</button>
         </div>
 
         <div class="img-grid" id="imgGrid"></div>
@@ -3087,7 +3095,7 @@
               </div>
               <div class="uniq-actions">
                 <button id="uniqOpenBoth">Открыть оба в окнах</button>
-                <button id="uniqRepeat">↻ Проверить заново</button>
+                <button id="uniqRepeat"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></svg> Проверить заново</button>
               </div>
             </div>
           </div>
@@ -3098,7 +3106,7 @@
                 <span class="uniq-panel-dot" id="uniqYandexDot"></span>
                 <span class="uniq-panel-title">Яндекс</span>
                 <span class="uniq-panel-note" id="uniqYandexNote"></span>
-                <button class="uniq-mini" id="uniqYandexReload" title="Перезагрузить панель">⟳</button>
+                <button class="uniq-mini" id="uniqYandexReload" title="Перезагрузить панель" aria-label="Перезагрузить панель"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></svg></button>
                 <a class="uniq-mini" id="uniqYandexOpen" href="#" target="_blank" rel="noopener"
                   style="display:none;">открыть ↗</a>
               </div>
@@ -3113,7 +3121,7 @@
                 <span class="uniq-panel-dot" id="uniqGoogleDot"></span>
                 <span class="uniq-panel-title">Google</span>
                 <span class="uniq-panel-note" id="uniqGoogleNote"></span>
-                <button class="uniq-mini" id="uniqGoogleReload" title="Перезагрузить панель">⟳</button>
+                <button class="uniq-mini" id="uniqGoogleReload" title="Перезагрузить панель" aria-label="Перезагрузить панель"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></svg></button>
                 <a class="uniq-mini" id="uniqGoogleOpen" href="#" target="_blank" rel="noopener"
                   style="display:none;">открыть ↗</a>
               </div>
@@ -3405,7 +3413,7 @@
       document.getElementById('statCheck').textContent = activeLinks.filter(x => x.status === 'На проверке').length;
       document.getElementById('statDone').textContent = activeLinks.filter(x => x.status === 'Отработано').length;
 
-      trashChip.textContent = `🗑 Корзина (${trashedLinks.length})`;
+      trashChip.innerHTML = `<svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg> Корзина (${trashedLinks.length})`;
 
       let list = currentFilter === 'trash' ? [...trashedLinks] : [...activeLinks];
 
@@ -3479,8 +3487,8 @@
             </td>
             <td>
               <div class="actions-cell">
-                <button class="icon-btn restore-link-btn" data-id="${item.id}">↩ Восстановить</button>
-                <button class="icon-btn btn-danger purge-link-btn" data-id="${item.id}">✕ Навсегда</button>
+                <button class="icon-btn restore-link-btn" data-id="${item.id}"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/></svg> Восстановить</button>
+                <button class="icon-btn btn-danger purge-link-btn" data-id="${item.id}"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> Навсегда</button>
               </div>
             </td>
           `;
@@ -3511,8 +3519,8 @@
             </td>
             <td>
               <div class="actions-cell">
-                <button class="icon-btn copy-btn" data-url="${escapeHtml(item.url)}" title="Скопировать ссылку">📋</button>
-                <button class="icon-btn btn-danger delete-btn" data-id="${item.id}" title="В корзину">🗑</button>
+                <button class="icon-btn copy-btn" data-url="${escapeHtml(item.url)}" title="Скопировать ссылку" aria-label="Скопировать ссылку"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></button>
+                <button class="icon-btn btn-danger delete-btn" data-id="${item.id}" title="В корзину" aria-label="В корзину"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg></button>
               </div>
             </td>
           `;
@@ -3843,7 +3851,7 @@
 
       if (!error && data) deletedImages = data;
       else deletedImages = [];
-      imgTrashToggle.textContent = `🗑 Корзина (${deletedImages.length})`;
+      imgTrashToggle.innerHTML = `<svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg> Корзина (${deletedImages.length})`;
     }
 
     function updateImgCount() {
@@ -4107,7 +4115,7 @@
           const dims = (row.width && row.height) ? `${row.width}×${row.height}` : '';
           card.innerHTML = `
             <div class="img-stage">
-              <span class="img-badge badge-trash">🗑 В корзине</span>
+              <span class="img-badge badge-trash"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg> В корзине</span>
               <img src="${row.thumb || ''}" alt="">
             </div>
             <div class="img-info" style="flex-direction:column;align-items:flex-start;gap:6px;">
@@ -4115,8 +4123,8 @@
               <div>${dims ? dims + ' · ' : ''}Добавил: ${escapeHtml(row.added_by || '—')}</div>
               <div style="color:var(--danger);">Удалено: ${row.deleted_at ? new Date(row.deleted_at).toLocaleString() : ''}</div>
               <div style="display:flex;gap:6px;margin-top:4px;">
-                <button class="icon-btn restore-img-btn" data-id="${row.id}">↩ Восстановить</button>
-                <button class="icon-btn btn-danger purge-img-btn" data-id="${row.id}">✕ Навсегда</button>
+                <button class="icon-btn restore-img-btn" data-id="${row.id}"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/></svg> Восстановить</button>
+                <button class="icon-btn btn-danger purge-img-btn" data-id="${row.id}"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> Навсегда</button>
               </div>
             </div>
           `;
@@ -4163,7 +4171,7 @@
             <span class="img-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
             <span style="display:flex;gap:8px;align-items:center;">
               <span>${dims}</span>
-              <button class="icon-btn btn-danger" data-act="remove" data-id="${item.id}" title="В корзину / убрать">✕</button>
+              <button class="icon-btn btn-danger" data-act="remove" data-id="${item.id}" title="В корзину / убрать" aria-label="В корзину / убрать"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
             </span>
           </div>
         `;
