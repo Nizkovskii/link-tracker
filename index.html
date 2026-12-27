@@ -822,7 +822,43 @@ header{margin-bottom:24px;align-items:center}
 @media(max-width:800px){.workspace-rail{width:auto}.wrap{margin:0;padding:20px 16px 48px}body::before{display:none}}
 @media(max-width:700px){#tab-links table{min-width:0}#tab-links td{padding:0}}
 </style>
-<style>#tab-links th:last-child{white-space:nowrap;font-size:10px;letter-spacing:0}</style></head>
+<style>#tab-links th:last-child{white-space:nowrap;font-size:10px;letter-spacing:0}</style>
+<style>
+/* Visual refinement */
+:root{--bg:#101117;--rail:#16171f;--panel:#1a1c26;--panel-2:#232633;--border:#2c3040;--text:#f1f0f8;--muted:#a4a8ba}
+[data-theme="light"]{--bg:#f4f4fa;--rail:#fff;--panel:#fff;--panel-2:#eff0f8;--border:#dcdfea;--text:#242638;--muted:#60677d}
+body{background:radial-gradient(ellipse at 76% -25%,color-mix(in srgb,var(--accent) 10%,var(--bg)),transparent 55%),var(--bg);background-attachment:fixed}
+.workspace-rail{background:color-mix(in srgb,var(--rail) 94%,transparent);backdrop-filter:blur(16px);border-right:1px solid var(--border)}
+.workspace-mark{box-shadow:0 5px 18px #7464ef35}
+.workspace-brand strong{letter-spacing:-.055em}
+.workspace-rail .tab-btn{border-color:transparent;transition:background .16s,color .16s,box-shadow .16s}
+.workspace-rail .tab-btn.active{background:color-mix(in srgb,var(--accent) 17%,var(--rail));box-shadow:inset 3px 0 var(--accent)}
+.brand h1,.section-head h2,.uniq-head h3{letter-spacing:-.045em}
+.header-actions button,.who-box{border-color:transparent;background:var(--panel)}
+.header-actions button:hover,.toolbar button:hover{background:var(--panel-2)}
+.card,.table-wrap,.uniq-panel{box-shadow:0 5px 20px #0000000c}
+.stat{border-color:transparent;box-shadow:inset 0 0 0 1px var(--border);background:var(--panel)}
+.btn-primary{box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 24%,transparent)}
+#tab-links .toolbar{gap:8px;align-items:center}
+#tab-links .toolbar-left,#tab-links .toolbar-right{gap:5px}
+#tab-links .toolbar select,#tab-links .toolbar button{font-size:13px;padding:8px 10px}
+#tab-links .chip{border-color:transparent}
+#tab-links .chip.active{border-color:color-mix(in srgb,var(--accent) 38%,var(--border))}
+#tab-uniq .uniq-banner{align-items:center;padding:11px 15px;background:var(--panel);color:var(--muted)}
+#tab-uniq .uniq-banner-icon{color:var(--accent);font-size:17px}
+#tab-uniq .uniq-banner details{width:100%}
+#tab-uniq .uniq-banner summary{cursor:pointer;color:var(--text);font-weight:600}
+#tab-uniq .uniq-banner details[open] .banner-content{padding-top:10px}
+#tab-uniq .uniq-head{align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:14px}
+#tab-uniq .uniq-head h3{font-size:22px}
+#tab-uniq .dropzone{padding:38px 18px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 9%,var(--panel)),var(--panel));border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+#tab-uniq .uniq-url-row{margin-top:14px}
+#tab-uniq .uniq-badge{letter-spacing:0}
+@media(min-width:801px){.workspace-rail .rail-foot{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 5%,transparent))}}
+@media(max-width:800px){.workspace-rail{backdrop-filter:none;border-right:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+<style>@media(prefers-reduced-motion:no-preference){.tab-pane.active{animation:panel-in .16s ease-out}@keyframes panel-in{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}</style></head>
 <body>
   <aside class="workspace-rail"><div class="workspace-brand"><span class="workspace-mark"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"/><path d="M14 11a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.7-1.7"/></svg></span><div><strong>Link Tracker</strong><small>Рабочее пространство</small></div></div><div class="rail-caption">Разделы</div><nav class="tabs" aria-label="Разделы"><button class="tab-btn active" data-tab="links"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"/><path d="M14 11a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.7-1.7"/></svg>Ссылки</button><button class="tab-btn" data-tab="images"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 4-5 5 7"/></svg>Изображения</button><button class="tab-btn" data-tab="uniq"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Уникальность</button></nav><div class="rail-foot">Ссылки и изображения</div></aside>
   <div class="wrap">
@@ -940,10 +976,7 @@ header{margin-bottom:24px;align-items:center}
 
     <!-- ================= ВКЛАДКА УНИКАЛЬНОСТИ ================= -->
     <div class="tab-pane" id="tab-uniq">
-      <div class="uniq-banner" id="uniqBanner">
-        <div class="uniq-banner-icon">🧩</div>
-        <div>
-          <b>Чтобы проверять файлы с компьютера, нужно расширение.</b>
+      <div class="uniq-banner" id="uniqBanner"><div class="uniq-banner-icon" aria-hidden="true">ⓘ</div><details><summary>Как подключить расширение</summary><div class="banner-content"><b>Чтобы проверять файлы с компьютера, нужно расширение.</b>
           <div>Сайт статический — он не может сам отправить файл в Яндекс и Google. Расширение делает это за него и показывает обе выдачи прямо здесь, в двух панелях.</div>
           <ol>
             <li>Скачайте архив проекта: <a href="https://github.com/Nizkovskii/link-tracker/archive/refs/heads/main.zip" target="_blank" rel="noopener">link-tracker.zip</a> и распакуйте его.</li>
@@ -952,9 +985,7 @@ header{margin-bottom:24px;align-items:center}
             <li>Выберите папку <code>extension</code> из архива и обновите эту страницу.</li>
           </ol>
           <div>Без расширения тоже можно: вставьте ссылку на картинку, которая уже есть в интернете, — этот режим работает всегда.</div>
-        </div>
-      </div>
-
+        </div></details></div>
       <div class="card">
         <div class="uniq-head">
           <div>
