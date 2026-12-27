@@ -231,6 +231,44 @@
     return 0;
   }
 
+  // В новой выдаче заголовок и миниатюра могут быть в разных элементах.
+  // Учитываем такие карточки только при открытой вкладке точных совпадений.
+  function googleExactTabSelected() {
+    try {
+      if (new URL(location.href).searchParams.get('udm') === '48') return true;
+      const selected = document.querySelectorAll(
+        '[role="tab"][aria-selected="true"], [aria-current="page"], a[aria-current="true"]'
+      );
+      return Array.from(selected).some(el =>
+        /^(точные совпадения|exact matches|exact match)$/i.test(
+          (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim()
+        )
+      );
+    } catch (e) { return false; }
+  }
+
+  function googleExactResultPresent() {
+    const root = document.querySelector('#rso') || document.querySelector('#search') ||
+      document.querySelector('main') || document.querySelector('[role="main"]') || document.body;
+    if (!root) return false;
+    return Array.from(root.querySelectorAll('a[href]')).some(a => {
+      if (!a.getClientRects().length || a.closest('nav, [role="tablist"], header')) return false;
+      const label = (a.innerText || a.textContent || '').replace(/\s+/g, ' ').trim();
+      const card = a.closest('article, [role="listitem"], .g, [data-ved]');
+      const hasImage = !!a.querySelector('img') || !!(card && card.querySelector('img'));
+      if (!hasImage || label.length < 5) return false;
+      try {
+        const url = new URL(a.href, location.href);
+        const dest = /\/(url|goto)$/.test(url.pathname)
+          ? (url.searchParams.get('url') || url.searchParams.get('q') || '') : url.href;
+        const target = new URL(dest);
+        return /^https?:$/.test(target.protocol) &&
+          !/(^|\.)google\.[a-z.]+$/i.test(target.hostname) &&
+          !/(^|\.)gstatic\.com$/i.test(target.hostname);
+      } catch (e) { return false; }
+    });
+  }
+
   const GOOGLE_EXACT_EMPTY =
     /(точных\s+(соответствий|совпадений)\s+не\s+найдено|точных\s+совпадений\s+нет|no\s+exact\s+matches?(\s+(found|were\s+found))?|exact\s+matches?\s+not\s+found|keine\s+exakten\s+übereinstimmungen|aucune\s+correspondance\s+exacte|точних\s+збігів\s+не\s+знайдено)/i;
 
@@ -243,10 +281,7 @@
 
     if (GOOGLE_PAGE_ERROR.test(t)) return { blocked: 'failed' };
 
-    let onExact = false;
-    try {
-      onExact = new URL(location.href).searchParams.get('udm') === '48';
-    } catch (e) { /* ignore */ }
+    const onExact = googleExactTabSelected();
 
     if (!onExact) {
       maybeOpenExactTab();
@@ -263,7 +298,7 @@
       return { exact: false };
     }
 
-    if (googleExactCardCount() > 0) return { exact: true };
+    if (googleExactCardCount() > 0 || googleExactResultPresent()) return { exact: true };
 
     return null;
   }
