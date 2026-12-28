@@ -7,6 +7,7 @@
 ## Структура
 
 - `index.html`, `index.js`, `index.extra.js` — основная панель.
+- `profile.js` — личные настройки и достижения.
 - `index.styles.css`, `macos.css` — стили интерфейса.
 - `login.html`, `config.js` — страница входа и конфигурация проекта.
 - `extension/` — расширение браузера.
@@ -16,3 +17,5 @@
 SQL-файлы применяются в Supabase вручную. Публикация сайта на GitHub Pages их не запускает.
 
 Лицензия набора значков находится в [TABLER-LICENSE.txt](TABLER-LICENSE.txt).
+
+Проверки профилей запускаются командой `node --test tests/profile.test.cjs`.

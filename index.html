@@ -56,9 +56,12 @@
           <p id="siteSubtitle">Общий список: кто взял ссылку, что на ней и в каком статусе</p>
         </div>
         <div class="header-actions">
-          <div class="who-box" id="whoBox"><span id="profileAvatar" class="profile-avatar" aria-hidden="true"></span>
-            <span>Я —</span>
-            <select id="currentUserSelect"></select>
+          <div class="who-box" id="whoBox">
+            <button type="button" id="profileBtn" class="profile-trigger" aria-haspopup="dialog">
+              <span id="profileAvatar" class="profile-avatar" aria-hidden="true"></span>
+              <span id="profileName">Профиль</span><span aria-hidden="true">⌄</span>
+            </button>
+            <select id="currentUserSelect" hidden></select>
           </div>
           <button id="refreshBtn"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" />
   <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
@@ -425,9 +428,29 @@
     </div>
   </div>
 
+  <dialog id="profileDialog" class="profile-dialog" aria-labelledby="profileHeading">
+    <div class="profile-dialog-head">
+      <div><small>Личный профиль</small><h2 id="profileHeading">Профиль</h2></div>
+      <button type="button" id="profileClose" aria-label="Закрыть">✕</button>
+    </div>
+    <form id="profileForm">
+      <h3>Внешний вид</h3>
+      <div class="profile-fields">
+        <label>Тема<select name="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+        <label>Цвет<select name="palette"><option value="system">Системный</option><option value="lavender">Лаванда</option><option value="mint">Мята</option><option value="sunset">Закат</option><option value="ocean">Океан</option></select></label>
+        <label>Плотность строк<select name="density"><option value="normal">Комфортная</option><option value="compact">Компактная</option></select></label>
+        <label>Сортировка<select name="sort"><option value="new">Сначала новые</option><option value="old">Сначала старые</option><option value="url">По алфавиту</option></select></label>
+      </div>
+      <div class="profile-save"><button type="submit" class="btn-primary">Сохранить настройки</button></div>
+    </form>
+    <h3>Достижения</h3>
+    <div id="profileStats" class="profile-stats" aria-live="polite"></div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="./index.js"></script>
+  <script src="./profile.js"></script>
   <script src="./index.extra.js"></script>
 
 

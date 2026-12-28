@@ -140,6 +140,28 @@ function saveSettings() {
 }
 if (profilePreferences()[settings.currentUser]) loadProfilePreferences();
 
+// Display labels do not change the stored member identifiers.
+function memberDisplayName(value) {
+  const name = String(value || '');
+  const lower = name.toLowerCase();
+  if (lower === 'сережа' || lower === 'серёжа') return 'Серёжа';
+  if (lower === 'маша') return 'Маша';
+  const domain = lower.includes('@') ? lower.split('@').pop() : '';
+  const labels = { 'gmail.com': 'Маша', 'yandex.ru': 'Серёжа' };
+  if (!labels[domain]) return name;
+  const matches = [...new Set(settings.members.map(m => String(m).toLowerCase()))]
+    .filter(m => m.endsWith('@' + domain));
+  return matches.length === 1 && matches[0] === lower ? labels[domain] : name;
+}
+
+function visibleMembers() {
+  return settings.members.filter(m => {
+    if (String(m).includes('@')) return true;
+    const label = memberDisplayName(m);
+    return !settings.members.some(other => String(other).includes('@') && memberDisplayName(other) === label);
+  });
+}
+
 function authorIndex(name) {
   const idx = settings.members.indexOf(name);
   return idx >= 0 ? idx % 4 : -1;
@@ -150,27 +172,28 @@ function authorClass(name) {
 }
 
 function rebuildUserControls() {
-  document.getElementById('profileAvatar').textContent = Array.from(settings.currentUser.trim())[0]?.toUpperCase() || '•';
+  document.getElementById('profileName').textContent = memberDisplayName(settings.currentUser);
+  document.getElementById('profileAvatar').textContent = Array.from(memberDisplayName(settings.currentUser).trim())[0]?.toUpperCase() || '•';
   currentUserSelect.innerHTML = '';
-  settings.members.forEach(m => {
+  visibleMembers().forEach(m => {
     const opt = document.createElement('option');
     opt.value = m;
-    opt.textContent = m;
+    opt.textContent = memberDisplayName(m);
     if (m === settings.currentUser) opt.selected = true;
     currentUserSelect.appendChild(opt);
   });
 
   const currentVal = authorFilter.value;
   authorFilter.innerHTML = '<option value="all">Все авторы</option><option value="mine">Только мои</option>';
-  settings.members.forEach(m => {
+  visibleMembers().forEach(m => {
     const opt = document.createElement('option');
     opt.value = 'member:' + m;
-    opt.textContent = m;
+    opt.textContent = memberDisplayName(m);
     authorFilter.appendChild(opt);
   });
   if ([...authorFilter.options].some(o => o.value === currentVal)) authorFilter.value = currentVal;
 
-  addMeta.textContent = `Новая ссылка будет подписана: ${settings.currentUser}.`;
+  addMeta.textContent = `Новая ссылка будет подписана: ${memberDisplayName(settings.currentUser)}.`;
 }
 
 function applySettings() {
@@ -225,10 +248,14 @@ async function loadLinks() {
 }
 
 function authorOptionsHtml(selected) {
-  const list = [...settings.members];
-  if (selected && !list.includes(selected)) list.push(selected);
+  const list = [...visibleMembers()];
+  if (selected && !list.includes(selected)) {
+    const equivalent = list.find(m => memberDisplayName(m) === memberDisplayName(selected));
+    if (equivalent) selected = equivalent;
+    else list.push(selected);
+  }
   return ['<option value="">— не указан —</option>']
-    .concat(list.map(m => `<option value="${escapeHtml(m)}" ${m === selected ? 'selected' : ''}>${escapeHtml(m)}</option>`))
+    .concat(list.map(m => `<option value="${escapeHtml(m)}" ${m === selected ? 'selected' : ''}>${escapeHtml(memberDisplayName(m))}</option>`))
     .join('');
 }
 
@@ -238,7 +265,7 @@ function render() {
   const trashedLinks = allLinks.filter(x => !!x.deleted_at);
 
   document.getElementById('statTotal').textContent = activeLinks.length;
-  document.getElementById('statMine').textContent = activeLinks.filter(x => (x.assigned_to || '') === me).length;
+  document.getElementById('statMine').textContent = activeLinks.filter(x => memberDisplayName(x.assigned_to) === memberDisplayName(me)).length;
   document.getElementById('statWork').textContent = activeLinks.filter(x => (x.status || 'В работе') === 'В работе').length;
   document.getElementById('statCheck').textContent = activeLinks.filter(x => x.status === 'На проверке').length;
   document.getElementById('statDone').textContent = activeLinks.filter(x => x.status === 'Отработано').length;
@@ -257,12 +284,12 @@ function render() {
   }
 
   const assignmentFilter = document.getElementById('assigneeFilter').value;
-  if (assignmentFilter === 'mine') list = list.filter(x => (x.assigned_to || '') === me);
+  if (assignmentFilter === 'mine') list = list.filter(x => memberDisplayName(x.assigned_to) === memberDisplayName(me));
   const af = authorFilter.value;
-  if (af === 'mine') list = list.filter(x => (x.added_by || '') === me);
+  if (af === 'mine') list = list.filter(x => memberDisplayName(x.added_by) === memberDisplayName(me));
   else if (af.startsWith('member:')) {
     const who = af.slice(7);
-    list = list.filter(x => (x.added_by || '') === who);
+    list = list.filter(x => memberDisplayName(x.added_by) === memberDisplayName(who));
   }
 
   if (searchQuery) {
@@ -304,13 +331,13 @@ function render() {
     const isTrash = !!item.deleted_at;
 
     const updatedInfo = item.updated_by || item.updated_at
-      ? `<div style="margin-top:4px;">✎ ${escapeHtml(item.updated_by || '—')}<br>${item.updated_at ? new Date(item.updated_at).toLocaleString() : ''}</div>`
+      ? `<div style="margin-top:4px;">✎ ${escapeHtml(memberDisplayName(item.updated_by) || '—')}<br>${item.updated_at ? new Date(item.updated_at).toLocaleString() : ''}</div>`
       : '';
 
     if (isTrash) {
       tr.innerHTML = `
             <td><span class="status-select ${statusClass(status)}" style="cursor:default;">${escapeHtml(status)}</span></td>
-            <td><span class="author-select ${authorClass(author)}" style="cursor:default;">${escapeHtml(author || '—')}</span></td>
+            <td><span class="author-select ${authorClass(author)}" style="cursor:default;">${escapeHtml(memberDisplayName(author) || '—')}</span></td>
             <td>${escapeHtml(item.assigned_to || '—')}</td>
             <td>
               <div class="link-cell">
@@ -344,11 +371,11 @@ function render() {
               </select>
             </td>
             <td>
-              <span class="author-select ${authorClass(author)}">${escapeHtml(author || '—')}</span>
+              <span class="author-select ${authorClass(author)}">${escapeHtml(memberDisplayName(author) || '—')}</span>
             </td>
             <td>
               <select class="assignee-select" aria-label="Взял в работу" data-id="${item.id}">
-                ${authorOptionsHtml(item.assigned_to || '').replace('— не указан —', '— не назначено —')}
+                ${authorOptionsHtml(item.assigned_to || '').replace('— не указан —', 'Не назначено')}
               </select>
             </td>
             <td>
@@ -409,7 +436,7 @@ function showLinkHistory(item) {
     for (const entry of entries) {
       const row = document.createElement('li');
       const title = document.createElement('strong');
-      title.textContent = (entry.by || 'Не указан') + (entry.event === 'created' ? ' · Добавление' : ' · Изменение');
+      title.textContent = (memberDisplayName(entry.by) || 'Не указан') + (entry.event === 'created' ? ' · Добавление' : ' · Изменение');
       const time = document.createElement('small');
       time.textContent = entry.at ? new Date(entry.at).toLocaleString() : '';
       row.append(title, document.createElement('br'), time);
@@ -448,7 +475,7 @@ function updateDupHint() {
   if (!val) { dupHint.classList.remove('show'); return; }
   const existing = findDuplicate(val);
   if (existing) {
-    const who = existing.added_by ? ` <b>${escapeHtml(existing.added_by)}</b>` : ' (автор не указан)';
+    const who = existing.added_by ? ` <b>${escapeHtml(memberDisplayName(existing.added_by))}</b>` : ' (автор не указан)';
     dupHint.innerHTML = `⚠️ Эта ссылка уже есть в таблице. Добавил:${who}, статус: <b>${escapeHtml(existing.status || 'В работе')}</b>.<br>Пояснение: ${escapeHtml(existing.description || 'без описания')}`;
     dupHint.classList.add('show');
     return;
@@ -487,7 +514,7 @@ async function addLink() {
     else showMessage('Ошибка добавления: ' + error.message, 'err');
     return;
   }
-  showMessage(`Ссылка добавлена от имени «${settings.currentUser}».`, 'ok');
+  showMessage(`Ссылка добавлена от имени «${memberDisplayName(settings.currentUser)}».`, 'ok');
   urlInput.value = '';
   descInput.value = '';
   dupHint.classList.remove('show');
@@ -1058,7 +1085,7 @@ function renderImages() {
             </div>
             <div class="img-info" style="flex-direction:column;align-items:flex-start;gap:6px;">
               <div class="img-name" title="${escapeHtml(row.name || '')}">${escapeHtml(row.name || 'без имени')}</div>
-              <div>${dims ? dims + ' · ' : ''}Добавил: ${escapeHtml(row.added_by || '—')}</div>
+              <div>${dims ? dims + ' · ' : ''}Добавил: ${escapeHtml(memberDisplayName(row.added_by) || '—')}</div>
               <div style="color:var(--danger);">Удалено: ${row.deleted_at ? new Date(row.deleted_at).toLocaleString() : ''}</div>
               <div style="display:flex;gap:6px;margin-top:4px;">
                 <button class="icon-btn restore-img-btn" data-id="${row.id}"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" />
@@ -1094,7 +1121,7 @@ function renderImages() {
               <div class="dup-box-text">
                 <div><b>Совпадение ${dup.similarity}%</b> (${dup.type === 'db' ? 'из базы' : 'в этой партии'})</div>
                 <div class="dup-name" title="${escapeHtml(dup.name || '')}">${escapeHtml(dup.name || 'без имени')}</div>
-                <div>Добавил: ${escapeHtml(dup.added_by || '—')}</div>
+                <div>Добавил: ${escapeHtml(memberDisplayName(dup.added_by) || '—')}</div>
                 <div>${dup.created_at ? new Date(dup.created_at).toLocaleString() : ''}</div>
               </div>
             </div>
@@ -2723,6 +2750,9 @@ function uniqSaveHistoryIfDone() {
 
   const kind = uniqVerdictKind();
   if (kind === 'pending') return;
+  if (!c.saved && (kind === 'unique' || kind === 'copies') && typeof recordProfileImageCheck === 'function') {
+    recordProfileImageCheck(c.id);
+  }
 
   const entry = {
     id: c.id,
