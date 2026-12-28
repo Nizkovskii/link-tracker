@@ -1,21 +1,11 @@
-# Link Tracker
+# Установка расширения
 
-Рабочая панель для учёта ссылок, хранения миниатюр и проверки изображений.
-
-[Открыть Link Tracker](https://nizkovskii.github.io/link-tracker/) · [Расширение браузера](extension/README.md)
-
-## Структура
-
-- `index.html`, `index.js`, `index.extra.js` — основная панель.
-- `profile.js` — личные настройки и достижения.
-- `index.styles.css`, `macos.css` — стили интерфейса.
-- `login.html`, `config.js` — страница входа и конфигурация проекта.
-- `extension/` — расширение браузера.
-- `database/migrations/` — SQL для ответственных и истории ссылок.
-- `docs/profile-features.md` — описание профилей и порядок применения SQL.
-
-SQL-файлы применяются в Supabase вручную. Публикация сайта на GitHub Pages их не запускает.
-
-Лицензия набора значков находится в [TABLER-LICENSE.txt](TABLER-LICENSE.txt).
-
-Проверки профилей запускаются командой `node --test tests/profile.test.cjs`.
+1. [Скачайте архив](https://github.com/Nizkovskii/link-tracker/archive/refs/heads/main.zip) и распакуйте его.
+2. Откройте страницу расширений браузера.
+   - Chrome — `chrome://extensions`
+   - Edge — `edge://extensions`
+   - Яндекс Браузер — `browser://extensions`
+   - Opera — `opera://extensions`
+3. Включите **Режим разработчика**.
+4. Нажмите **Загрузить распакованное расширение** и выберите папку `extension` из архива.
+5. Обновите страницу Link Tracker.
