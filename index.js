@@ -672,9 +672,12 @@ document.getElementById('exportBtn').addEventListener('click', () => {
   const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  a.href = url;
   a.download = 'links.csv';
+  document.body.appendChild(a);
   a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
 });
 
 // ================= КАРТИНКИ: ПАГИНАЦИЯ + REALTIME =================
@@ -758,6 +761,12 @@ async function getImageCacheEntries() {
 async function updateImageCacheStatus() {
   const statusEl = document.getElementById('imageCacheStatus');
   if (!statusEl) return;
+  const cacheDb = await openImageCache();
+  if (!cacheDb) {
+    statusEl.textContent = 'IndexedDB недоступна';
+    statusEl.title = 'Локальный постоянный кэш недоступен в этом браузере или режиме приватности. Данные Supabase не затронуты.';
+    return;
+  }
   const entries = await getImageCacheEntries();
   const bytes = entries.reduce((sum, entry) => sum + (entry.sizeBytes || estimateCacheEntryBytes(entry)), 0);
   const mib = (bytes / (1024 * 1024)).toFixed(1);
@@ -863,17 +872,30 @@ function getImageWorker() {
   if (imageWorker) return imageWorker;
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return null;
   try {
-    imageWorker = new Worker(new URL('./image.worker.js', window.location.href));
+    imageWorker = new Worker(new URL('./image.worker.js', document.baseURI), { name: 'link-tracker-image-worker' });
     imageWorker.onmessage = (event) => {
       const message = event.data || {};
       const job = imageWorkerJobs.get(message.id);
       if (!job) return;
       imageWorkerJobs.delete(message.id);
+      clearTimeout(job.timeout);
       if (message.error) job.reject(new Error(message.error));
       else job.resolve(message.result);
     };
+    imageWorker.onmessageerror = () => {
+      for (const job of imageWorkerJobs.values()) {
+        clearTimeout(job.timeout);
+        job.reject(new Error('Invalid message from image worker'));
+      }
+      imageWorkerJobs.clear();
+      imageWorker.terminate();
+      imageWorker = null;
+    };
     imageWorker.onerror = () => {
-      for (const job of imageWorkerJobs.values()) job.reject(new Error('Image worker failed'));
+      for (const job of imageWorkerJobs.values()) {
+        clearTimeout(job.timeout);
+        job.reject(new Error('Image worker failed'));
+      }
       imageWorkerJobs.clear();
       imageWorker.terminate();
       imageWorker = null;
@@ -887,10 +909,25 @@ function processImageInWorker(file, options = {}) {
   if (!worker) return Promise.reject(new Error('Worker is unavailable'));
   const id = ++imageWorkerSeq;
   return new Promise((resolve, reject) => {
-    imageWorkerJobs.set(id, { resolve, reject });
+    const timeout = setTimeout(() => {
+      imageWorkerJobs.delete(id);
+      reject(new Error('Image worker timed out'));
+      if (imageWorker) {
+        imageWorker.terminate();
+        imageWorker = null;
+        for (const [pendingId, pendingJob] of imageWorkerJobs) {
+          clearTimeout(pendingJob.timeout);
+          pendingJob.reject(new Error('Image worker restarted after timeout'));
+          imageWorkerJobs.delete(pendingId);
+        }
+      }
+    }, 60000);
+    imageWorkerJobs.set(id, { resolve, reject, timeout });
     try {
       worker.postMessage({ id, file, ...options });
     } catch (error) {
+      const job = imageWorkerJobs.get(id);
+      if (job) clearTimeout(job.timeout);
       imageWorkerJobs.delete(id);
       reject(error);
     }
@@ -982,7 +1019,7 @@ function rowToItem(row) {
 }
 
 async function loadImageMeta() {
-  if (!authReady) return;
+  if (!authReady) return false;
   let all = [];
   let from = 0;
   const page = 1000;
@@ -998,18 +1035,18 @@ async function loadImageMeta() {
     if (error) {
       imgDbCount.textContent = 'ошибка';
       console.warn('loadImageMeta error:', error.message);
-      return;
+      return false;
     }
     if (!data || !data.length) break;
     all = all.concat(data);
     if (data.length < page) break;
     from += page;
-    if (from >= 50000) break;
   }
 
   dbImageMeta = all;
   imgMetaLoaded = true;
   imgDbCount.textContent = dbImageMeta.length;
+  return true;
 }
 
 async function loadDeletedImages() {
@@ -1176,6 +1213,9 @@ async function loadImageFile(file) {
         height = img.naturalHeight;
         phash = computeDHash(img);
         thumb = makeThumb(img);
+        img.onload = null;
+        img.onerror = null;
+        img.src = '';
       }
     } finally {
       URL.revokeObjectURL(objectUrl);
@@ -1536,11 +1576,20 @@ imgLoadMoreBtn.addEventListener('click', () => {
 });
 
 refreshHashesBtn.addEventListener('click', async () => {
-  await loadImageMeta();
-  await loadDeletedImages();
+  refreshHashesBtn.disabled = true;
+  try {
+    const refreshed = await loadImageMeta();
+    if (!refreshed) {
+      alert('Не удалось обновить отпечатки из Supabase. Проверьте соединение и попробуйте ещё раз. Старые данные не изменены.');
+      return;
+    }
+    await loadDeletedImages();
   if (imgShowTrash) { renderImages(); return; }
-  await resetArchiveAndLoad();
-  await recheckSessionDuplicates();
+    await resetArchiveAndLoad();
+    await recheckSessionDuplicates();
+  } finally {
+    refreshHashesBtn.disabled = false;
+  }
 });
 
 const clearImageCacheBtn = document.getElementById('clearImageCacheBtn');
