@@ -57,7 +57,7 @@
         </div>
         <div class="header-actions">
           <div class="who-box" id="whoBox">
-            <button type="button" id="profileBtn" class="profile-trigger" aria-haspopup="dialog">
+            <button type="button" id="profileBtn" class="profile-trigger" aria-haspopup="dialog" onclick="document.getElementById('profileDialog').showModal()">
               <span id="profileAvatar" class="profile-avatar" aria-hidden="true"></span>
               <span id="profileName">Профиль</span><span aria-hidden="true">⌄</span>
             </button>
@@ -426,7 +426,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="./index.js"></script>
-  <script src="./profile.js"></script>
+  <script src="./profile.js?v=2"></script>
   <script src="./index.extra.js"></script>
 
 
