@@ -702,6 +702,140 @@ let archiveOffset = 0;
 let archiveHasMore = true;
 let archiveLoading = false;
 
+// Persistent browser cache for local image analysis. Supabase remains the source of truth.
+const IMAGE_CACHE_DB = 'link-tracker-image-cache';
+const IMAGE_CACHE_VERSION = 1;
+const IMAGE_CACHE_STORE = 'processed-images';
+let imageCacheDbPromise = null;
+let imageWorker = null;
+let imageWorkerSeq = 0;
+const imageWorkerJobs = new Map();
+
+function openImageCache() {
+  if (!('indexedDB' in window)) return Promise.resolve(null);
+  if (imageCacheDbPromise) return imageCacheDbPromise;
+  imageCacheDbPromise = new Promise((resolve) => {
+    const request = indexedDB.open(IMAGE_CACHE_DB, IMAGE_CACHE_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(IMAGE_CACHE_STORE)) {
+        db.createObjectStore(IMAGE_CACHE_STORE, { keyPath: 'key' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+    request.onblocked = () => resolve(null);
+  });
+  return imageCacheDbPromise;
+}
+
+async function imageCacheGet(key) {
+  const db = await openImageCache();
+  if (!db) return null;
+  return new Promise(resolve => {
+    try {
+      const request = db.transaction(IMAGE_CACHE_STORE, 'readonly').objectStore(IMAGE_CACHE_STORE).get(key);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+}
+
+async function imageCachePut(value) {
+  const db = await openImageCache();
+  if (!db) return;
+  await new Promise(resolve => {
+    try {
+      const tx = db.transaction(IMAGE_CACHE_STORE, 'readwrite');
+      tx.objectStore(IMAGE_CACHE_STORE).put(value);
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (_) { resolve(); }
+  });
+
+  // Keep the cache bounded; it is an optimization, never the only copy of user data.
+  try {
+    const count = await new Promise(resolve => {
+      const request = db.transaction(IMAGE_CACHE_STORE, 'readonly').objectStore(IMAGE_CACHE_STORE).count();
+      request.onsuccess = () => resolve(request.result || 0);
+      request.onerror = () => resolve(0);
+    });
+    if (count > 600) {
+      const entries = await new Promise(resolve => {
+        const request = db.transaction(IMAGE_CACHE_STORE, 'readonly').objectStore(IMAGE_CACHE_STORE).getAll();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => resolve([]);
+      });
+      entries.sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+      const removeKeys = entries.slice(0, entries.length - 600).map(entry => entry.key);
+      await new Promise(resolve => {
+        const tx = db.transaction(IMAGE_CACHE_STORE, 'readwrite');
+        const store = tx.objectStore(IMAGE_CACHE_STORE);
+        removeKeys.forEach(key => store.delete(key));
+        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+      });
+    }
+  } catch (_) { /* Cache pruning must never interrupt image processing. */ }
+}
+
+async function imageFingerprint(file) {
+  // Content digest avoids stale cache hits when name/size/timestamp are reused.
+  const fallbackKey = `${file.name}|${file.size}|${file.lastModified}|${file.type}`;
+  try {
+    if (typeof crypto === 'undefined' || !crypto.subtle || !file.arrayBuffer) return fallbackKey;
+    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) {
+    return fallbackKey;
+  }
+}
+
+function getImageWorker() {
+  if (imageWorker) return imageWorker;
+  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return null;
+  try {
+    imageWorker = new Worker(new URL('./image.worker.js', window.location.href));
+    imageWorker.onmessage = (event) => {
+      const message = event.data || {};
+      const job = imageWorkerJobs.get(message.id);
+      if (!job) return;
+      imageWorkerJobs.delete(message.id);
+      if (message.error) job.reject(new Error(message.error));
+      else job.resolve(message.result);
+    };
+    imageWorker.onerror = () => {
+      for (const job of imageWorkerJobs.values()) job.reject(new Error('Image worker failed'));
+      imageWorkerJobs.clear();
+      imageWorker.terminate();
+      imageWorker = null;
+    };
+    return imageWorker;
+  } catch (_) { return null; }
+}
+
+function processImageInWorker(file, options = {}) {
+  const worker = getImageWorker();
+  if (!worker) return Promise.reject(new Error('Worker is unavailable'));
+  const id = ++imageWorkerSeq;
+  return new Promise((resolve, reject) => {
+    imageWorkerJobs.set(id, { resolve, reject });
+    try {
+      worker.postMessage({ id, file, ...options });
+    } catch (error) {
+      imageWorkerJobs.delete(id);
+      reject(error);
+    }
+  });
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать миниатюру'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 function computeDHash(img) {
   const w = 9, h = 8;
   const canvas = document.createElement('canvas');
@@ -874,14 +1008,13 @@ async function loadArchivePage({ reset = false } = {}) {
 
   const { data, error } = await db
     .from('images')
-    .select('id, name, phash, thumb, width, height, added_by, created_at')
+    .select('id, name, phash, width, height, added_by, created_at')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .range(archiveOffset, archiveOffset + IMG_PAGE_SIZE - 1);
 
-  archiveLoading = false;
-
   if (error) {
+    archiveLoading = false;
     console.warn('loadArchivePage error:', error.message);
     renderImages();
     return;
@@ -889,7 +1022,38 @@ async function loadArchivePage({ reset = false } = {}) {
 
   if (data) {
     const existingRowIds = new Set(images.map(x => x.rowId).filter(Boolean));
-    data.forEach(r => thumbCache.set(r.id, r.thumb));
+
+    // Load cached thumbnails first. Fetch only cache misses from Supabase.
+    const cachedThumbs = await Promise.all(data.map(async row => ({
+      id: row.id,
+      cached: await imageCacheGet(`db:${row.id}`)
+    })));
+    const thumbById = new Map();
+    const missingIds = [];
+    cachedThumbs.forEach(entry => {
+      if (entry.cached && entry.cached.thumb) thumbById.set(entry.id, entry.cached.thumb);
+      else missingIds.push(entry.id);
+    });
+
+    if (missingIds.length) {
+      const { data: thumbRows, error: thumbError } = await db
+        .from('images')
+        .select('id, thumb')
+        .in('id', missingIds);
+      if (!thumbError && thumbRows) {
+        thumbRows.forEach(row => {
+          thumbById.set(row.id, row.thumb || '');
+          imageCachePut({ key: `db:${row.id}`, thumb: row.thumb || '', updatedAt: Date.now() });
+        });
+      } else if (thumbError) {
+        console.warn('loadArchivePage thumbnails error:', thumbError.message);
+      }
+    }
+
+    data.forEach(row => {
+      row.thumb = thumbById.get(row.id) || '';
+      thumbCache.set(row.id, row.thumb);
+    });
     const newItems = data.filter(r => !existingRowIds.has(r.id)).map(rowToItem);
     images = images.concat(newItems);
     archiveOffset += data.length;
@@ -898,6 +1062,7 @@ async function loadArchivePage({ reset = false } = {}) {
     archiveHasMore = false;
   }
 
+  archiveLoading = false;
   renderImages();
 }
 
@@ -906,34 +1071,64 @@ async function resetArchiveAndLoad() {
   await loadArchivePage({ reset: true });
 }
 
-function loadImageFile(file) {
-  return new Promise((resolve, reject) => {
+async function loadImageFile(file) {
+  const readerResult = await new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        resolve({
-          id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
-          rowId: null,
-          name: file.name || `image-${Date.now()}.png`,
-          type: file.type || 'image/png',
-          img,
-          url: reader.result,
-          width: img.naturalWidth,
-          height: img.naturalHeight,
-          phash: computeDHash(img),
-          thumb: makeThumb(img),
-          fromDb: false,
-          saved: false,
-          duplicateInfo: null
-        });
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать файл'));
     reader.readAsDataURL(file);
   });
+
+  const img = new Image();
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = () => reject(new Error('Файл повреждён или не является изображением'));
+    img.src = readerResult;
+  });
+
+  let phash;
+  let thumb;
+  let width = img.naturalWidth;
+  let height = img.naturalHeight;
+  const cacheKey = await imageFingerprint(file);
+  const cached = await imageCacheGet(cacheKey);
+
+  if (cached && cached.phash && cached.thumb) {
+    phash = cached.phash;
+    thumb = cached.thumb;
+    width = cached.width || width;
+    height = cached.height || height;
+  } else {
+    try {
+      const processed = await processImageInWorker(file, { thumbSize: 150 });
+      phash = processed.phash;
+      thumb = await blobToDataUrl(processed.thumbBlob);
+      width = processed.width;
+      height = processed.height;
+    } catch (_) {
+      // Compatibility fallback for browsers without OffscreenCanvas/Worker.
+      phash = computeDHash(img);
+      thumb = makeThumb(img);
+    }
+    await imageCachePut({ key: cacheKey, phash, thumb, width, height, updatedAt: Date.now() });
+  }
+
+  return {
+    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+    rowId: null,
+    name: file.name || `image-${Date.now()}.png`,
+    type: file.type || 'image/png',
+    img,
+    url: readerResult,
+    width,
+    height,
+    phash,
+    thumb,
+    cacheKey,
+    fromDb: false,
+    saved: false,
+    duplicateInfo: null
+  };
 }
 
 function findDuplicate(item) {
@@ -1093,7 +1288,7 @@ function renderImages() {
   <path d="M14 11l0 6" />
   <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" />
   <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg> В корзине</span>
-              <img src="${row.thumb || ''}" alt="">
+              <img src="${row.thumb || ''}" alt="" loading="lazy" decoding="async" width="240" height="180">
             </div>
             <div class="img-info" style="flex-direction:column;align-items:flex-start;gap:6px;">
               <div class="img-name" title="${escapeHtml(row.name || '')}">${escapeHtml(row.name || 'без имени')}</div>
@@ -1129,7 +1324,7 @@ function renderImages() {
     const dupHtml = dup ? `
           <div class="dup-box">
             <div class="dup-box-row">
-              ${dup.thumb ? `<img class="dup-thumb" src="${dup.thumb}" alt="">` : ''}
+              ${dup.thumb ? `<img class="dup-thumb" src="${dup.thumb}" alt="" loading="lazy" decoding="async" width="64" height="64">` : ''}
               <div class="dup-box-text">
                 <div><b>Совпадение ${dup.similarity}%</b> (${dup.type === 'db' ? 'из базы' : 'в этой партии'})</div>
                 <div class="dup-name" title="${escapeHtml(dup.name || '')}">${escapeHtml(dup.name || 'без имени')}</div>
@@ -1145,7 +1340,7 @@ function renderImages() {
     card.innerHTML = `
           <div class="img-stage">
             <span class="img-badge ${badgeClass}">${badgeText}</span>
-            <img src="${item.url}" alt="">
+            <img src="${item.url}" alt="" loading="lazy" decoding="async" width="240" height="180">
           </div>
           ${dupHtml}
           <div class="img-info">
@@ -1685,8 +1880,27 @@ function uniqBind() {
 
 /* ---------- подготовка файла ---------- */
 
-function uniqPrepare(file) {
-  return new Promise((resolve, reject) => {
+async function uniqPrepare(file) {
+  try {
+    const processed = await processImageInWorker(file, {
+      thumbSize: 160,
+      maxSide: 1800,
+      resizeThreshold: 3.5 * 1024 * 1024
+    });
+    const dataUrl = processed.resizedBlob
+      ? await blobToDataUrl(processed.resizedBlob)
+      : await blobToDataUrl(file);
+    return {
+      dataUrl,
+      thumb: await blobToDataUrl(processed.thumbBlob),
+      width: processed.width,
+      height: processed.height,
+      size: file.size || 0,
+      name: file.name || 'image.jpg'
+    };
+  } catch (_) {
+    // Legacy path is retained for browsers where Worker/OffscreenCanvas is unavailable.
+    return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('файл не читается'));
     reader.onload = () => {
@@ -1726,7 +1940,8 @@ function uniqPrepare(file) {
       img.src = original;
     };
     reader.readAsDataURL(file);
-  });
+    });
+  }
 }
 
 function uniqHandleFiles(files) {
