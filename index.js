@@ -1057,14 +1057,18 @@ async function loadDeletedImages() {
     .order('deleted_at', { ascending: false })
     .limit(500);
 
-  if (!error && data) deletedImages = data;
-  else deletedImages = [];
+  if (error || !data) {
+    console.warn('loadDeletedImages error:', error && error.message);
+    return false; // Preserve last known state; a failed read is not an empty trash.
+  }
+  deletedImages = data;
   imgTrashToggle.innerHTML = `<svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" />
   <path d="M4 7l16 0" />
   <path d="M10 11l0 6" />
   <path d="M14 11l0 6" />
   <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" />
   <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg> Корзина (${deletedImages.length})`;
+  return true;
 }
 
 function updateImgCount() {
@@ -1099,16 +1103,16 @@ function updateImgCount() {
 }
 
 async function loadArchivePage({ reset = false } = {}) {
-  if (!authReady) return;
-  if (imgShowTrash) return;
-  if (archiveLoading) return;
+  if (!authReady) return false;
+  if (imgShowTrash) return true;
+  if (archiveLoading) return false;
 
   if (reset) {
     archiveOffset = 0;
     archiveHasMore = true;
     images = images.filter(x => !x.fromDb);
   }
-  if (!archiveHasMore) { renderImages(); return; }
+  if (!archiveHasMore) { renderImages(); return true; }
 
   archiveLoading = true;
   updateImgCount();
@@ -1124,7 +1128,7 @@ async function loadArchivePage({ reset = false } = {}) {
     archiveLoading = false;
     console.warn('loadArchivePage error:', error.message);
     renderImages();
-    return;
+    return false;
   }
 
   if (data) {
@@ -1153,7 +1157,10 @@ async function loadArchivePage({ reset = false } = {}) {
           imageCachePut({ key: `db:${row.id}`, thumb: row.thumb || '', updatedAt: Date.now() });
         });
       } else if (thumbError) {
+        archiveLoading = false;
         console.warn('loadArchivePage thumbnails error:', thumbError.message);
+        renderImages();
+        return false;
       }
     }
 
@@ -1171,11 +1178,12 @@ async function loadArchivePage({ reset = false } = {}) {
 
   archiveLoading = false;
   renderImages();
+  return true;
 }
 
 async function resetArchiveAndLoad() {
-  if (imgShowTrash) return;
-  await loadArchivePage({ reset: true });
+  if (imgShowTrash) return true;
+  return await loadArchivePage({ reset: true });
 }
 
 async function loadImageFile(file) {
@@ -1583,9 +1591,17 @@ refreshHashesBtn.addEventListener('click', async () => {
       alert('Не удалось обновить отпечатки из Supabase. Проверьте соединение и попробуйте ещё раз. Старые данные не изменены.');
       return;
     }
-    await loadDeletedImages();
-  if (imgShowTrash) { renderImages(); return; }
-    await resetArchiveAndLoad();
+    const trashRefreshed = await loadDeletedImages();
+    if (!trashRefreshed) {
+      alert('Не удалось обновить корзину из Supabase. Старые данные сохранены.');
+      return;
+    }
+    if (imgShowTrash) { renderImages(); return; }
+    const archiveRefreshed = await resetArchiveAndLoad();
+    if (!archiveRefreshed) {
+      alert('Отпечатки обновлены, но архив фотографий загрузить не удалось. Повторите обновление.');
+      return;
+    }
     await recheckSessionDuplicates();
   } finally {
     refreshHashesBtn.disabled = false;
@@ -3392,7 +3408,11 @@ function scheduleLinksRealtime() {
 
 async function handleImagesRealtime() {
   const prevMetaIds = new Set(dbImageMeta.map(r => r.id));
-  await loadImageMeta();
+  const metaRefreshed = await loadImageMeta();
+  if (!metaRefreshed) {
+    console.warn('Realtime image refresh skipped: metadata could not be refreshed.');
+    return;
+  }
   await loadDeletedImages();
 
   if (imgShowTrash) {

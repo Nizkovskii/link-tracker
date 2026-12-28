@@ -11,7 +11,7 @@ This revision contains targeted reliability and performance fixes without changi
 - Fixed invalid nested button markup in the image toolbar.
 - Added cleanup for the CSV export object URL.
 - Ensured the fallback image decoder releases its temporary image source after creating the hash and thumbnail.
-- Made manual hash refresh report a failed Supabase read rather than silently presenting stale data as refreshed.
+- Made manual hash refresh report failed Supabase metadata, trash, or archive reads rather than silently presenting stale data as refreshed. Failed trash reads preserve the last known list instead of showing an empty trash. Realtime metadata refreshes now stop when the source read fails.
 
 ## Safety boundaries
 
@@ -24,6 +24,6 @@ This revision contains targeted reliability and performance fixes without changi
 
 - `node --check` on the main scripts, worker, profile script, and extension scripts.
 - HTML structural scan: no duplicate IDs and no nested buttons in `index.html`.
-- Static verification that Worker creation, IndexedDB opening, cache clearing handler, and object URL cleanup are present.
+- Static verification that Worker creation, IndexedDB opening, cache clearing handler, object URL cleanup, paginated metadata reads, and failed-read handling are present.
 
 A live browser test against the user's Supabase project is still required for end-to-end verification.
