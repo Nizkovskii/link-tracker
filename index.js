@@ -259,6 +259,18 @@ function authorOptionsHtml(selected) {
     .join('');
 }
 
+function assigneePickerHtml(item) {
+  const assigned = Boolean(item.assigned_to);
+  const label = assigned ? memberDisplayName(item.assigned_to) : 'Назначить';
+  return `<span class="assignee-picker ${assigned ? 'is-assigned' : ''}">
+    ${assigned ? "<svg class=\"assignee-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0\" /> <path d=\"M6 21v-2a4 4 0 0 1 4 -4h4\" /> <path d=\"M15 19l2 2l4 -4\" /></svg>" : "<svg class=\"assignee-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0\" /> <path d=\"M16 19h6\" /> <path d=\"M19 16v6\" /> <path d=\"M6 21v-2a4 4 0 0 1 4 -4h4\" /></svg>"}
+    <span class="assignee-label" aria-hidden="true">${escapeHtml(label)}</span>
+    <select class="assignee-select" aria-label="Взять в работу" data-id="${item.id}">
+      ${authorOptionsHtml(item.assigned_to || '').replace('— не указан —', 'Не назначено')}
+    </select>
+  </span>`;
+}
+
 function render() {
   const me = settings.currentUser;
   const activeLinks = allLinks.filter(x => !x.deleted_at);
@@ -374,9 +386,7 @@ function render() {
               <span class="author-select ${authorClass(author)}">${escapeHtml(memberDisplayName(author) || '—')}</span>
             </td>
             <td>
-              <select class="assignee-select" aria-label="Взял в работу" data-id="${item.id}">
-                ${authorOptionsHtml(item.assigned_to || '').replace('— не указан —', 'Не назначено')}
-              </select>
+              ${assigneePickerHtml(item)}
             </td>
             <td>
               <div class="link-cell">
@@ -407,7 +417,9 @@ function render() {
     const historyButton = document.createElement('button');
     historyButton.type = 'button';
     historyButton.className = 'icon-btn history-btn';
-    historyButton.textContent = 'История';
+    historyButton.innerHTML = "<svg class=\"button-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M12 7v5l3 3\" /> <path d=\"M13 20.94a9 9 0 1 0 -4.087 -.49\" /> <path d=\"M4 21h5v-5\" /></svg>";
+    historyButton.title = 'История';
+    historyButton.setAttribute('aria-label', 'История ссылки');
     historyButton.addEventListener('click', () => showLinkHistory(item));
     tr.querySelector('.actions-cell')?.appendChild(historyButton);
     tbody.appendChild(tr);
@@ -1346,12 +1358,15 @@ document.getElementById('settingsBtn').addEventListener('click', async () => {
   cfgTitle.value = settings.title;
   cfgSubtitle.value = settings.subtitle;
   cfgMembers.value = settings.members.join(', ');
+  document.getElementById('settingsOwnerName').textContent = memberDisplayName(settings.currentUser);
+  document.getElementById('cfgSort').value = sortSelect.value;
   cfgTheme.value = settings.theme;
   cfgDensity.value = settings.density;
   showPalette(settings.palette);
   cfgThreshold.value = settings.threshold;
   updateThresholdLabel();
   modal.classList.add('open');
+  document.getElementById('cfgTheme').focus();
   await refreshDbStats();
 });
 
@@ -1361,6 +1376,7 @@ document.getElementById('closeSettings').addEventListener('click', () => {
   const members = cfgMembers.value.split(',').map(s => s.trim()).filter(Boolean);
   settings.members = members.length ? members : [...defaults.members];
   if (!settings.members.includes(settings.currentUser)) settings.currentUser = settings.members[0];
+  sortSelect.value = document.getElementById('cfgSort').value;
   settings.theme = cfgTheme.value;
   settings.density = cfgDensity.value;
   settings.palette = cfgPalette.value;
@@ -1372,22 +1388,31 @@ document.getElementById('closeSettings').addEventListener('click', () => {
   recheckSessionDuplicates();
 
   modal.classList.remove('open');
+  document.getElementById('settingsBtn').focus();
 });
 
 function cancelSettings() {
   document.documentElement.dataset.theme = settings.theme;
   document.documentElement.dataset.palette = settings.palette;
   modal.classList.remove('open');
+  document.getElementById('settingsBtn').focus();
 }
 document.getElementById('cancelSettings').addEventListener('click', cancelSettings);
 modal.addEventListener('click', e => { if (e.target === modal) cancelSettings(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && modal.classList.contains('open')) cancelSettings();
-});
-
-document.getElementById('themeBtn').addEventListener('click', () => {
-  settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
-  applySettings();
+  if (e.key === 'Tab' && modal.classList.contains('open')) {
+    const controls = [...modal.querySelectorAll('button, input, select, summary')]
+      .filter(el => !el.disabled && el.getClientRects().length);
+    if (!controls.length) return;
+    if (e.shiftKey && document.activeElement === controls[0]) {
+      e.preventDefault();
+      controls[controls.length - 1].focus();
+    } else if (!e.shiftKey && document.activeElement === controls[controls.length - 1]) {
+      e.preventDefault();
+      controls[0].focus();
+    }
+  }
 });
 
 document.getElementById('refreshBtn').addEventListener('click', () => {
