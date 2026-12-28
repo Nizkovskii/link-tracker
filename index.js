@@ -706,6 +706,7 @@ let archiveLoading = false;
 const IMAGE_CACHE_DB = 'link-tracker-image-cache';
 const IMAGE_CACHE_VERSION = 1;
 const IMAGE_CACHE_STORE = 'processed-images';
+const IMAGE_CACHE_LIMIT_BYTES = 50 * 1024 * 1024; // 50 MiB; cache only, never source images
 let imageCacheDbPromise = null;
 let imageWorker = null;
 let imageWorkerSeq = 0;
@@ -729,13 +730,88 @@ function openImageCache() {
   return imageCacheDbPromise;
 }
 
+function estimateCacheEntryBytes(value) {
+  // Count the stored payload conservatively. IndexedDB implementation overhead is browser-specific.
+  const thumbBytes = value && typeof value.thumb === 'string'
+    ? new Blob([value.thumb]).size
+    : 0;
+  const metadataBytes = new Blob([JSON.stringify({
+    key: value && value.key, phash: value && value.phash,
+    width: value && value.width, height: value && value.height,
+    updatedAt: value && value.updatedAt
+  })]).size;
+  return thumbBytes + metadataBytes;
+}
+
+async function getImageCacheEntries() {
+  const db = await openImageCache();
+  if (!db) return [];
+  return new Promise(resolve => {
+    try {
+      const request = db.transaction(IMAGE_CACHE_STORE, 'readonly').objectStore(IMAGE_CACHE_STORE).getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => resolve([]);
+    } catch (_) { resolve([]); }
+  });
+}
+
+async function updateImageCacheStatus() {
+  const statusEl = document.getElementById('imageCacheStatus');
+  if (!statusEl) return;
+  const entries = await getImageCacheEntries();
+  const bytes = entries.reduce((sum, entry) => sum + (entry.sizeBytes || estimateCacheEntryBytes(entry)), 0);
+  const mib = (bytes / (1024 * 1024)).toFixed(1);
+  let originText = '';
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const estimate = await navigator.storage.estimate();
+      if (Number.isFinite(estimate.usage)) originText = ` · всё хранилище сайта: ${(estimate.usage / 1048576).toFixed(1)} МБ`;
+    }
+  } catch (_) { /* Storage estimate is optional and may be unavailable. */ }
+  statusEl.textContent = `Локальный кэш: ${mib} / 50 МБ (${entries.length} записей)${originText}`;
+  statusEl.title = 'Лимит относится только к временным миниатюрам и отпечаткам IndexedDB. Изображения в Supabase не удаляются.';
+}
+
+async function pruneImageCache() {
+  const db = await openImageCache();
+  if (!db) return;
+  try {
+    const entries = await getImageCacheEntries();
+    entries.forEach(entry => {
+      if (!entry.sizeBytes) entry.sizeBytes = estimateCacheEntryBytes(entry);
+    });
+    let total = entries.reduce((sum, entry) => sum + entry.sizeBytes, 0);
+    if (total <= IMAGE_CACHE_LIMIT_BYTES) return;
+    // LRU: remove only local cache records. Never touch the Supabase images table.
+    entries.sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+    const tx = db.transaction(IMAGE_CACHE_STORE, 'readwrite');
+    const store = tx.objectStore(IMAGE_CACHE_STORE);
+    for (const entry of entries) {
+      if (total <= IMAGE_CACHE_LIMIT_BYTES) break;
+      store.delete(entry.key);
+      total -= entry.sizeBytes;
+    }
+    await new Promise(resolve => { tx.oncomplete = tx.onerror = tx.onabort = resolve; });
+  } catch (_) { /* Cache maintenance must never interrupt image processing. */ }
+  updateImageCacheStatus();
+}
+
 async function imageCacheGet(key) {
   const db = await openImageCache();
   if (!db) return null;
   return new Promise(resolve => {
     try {
-      const request = db.transaction(IMAGE_CACHE_STORE, 'readonly').objectStore(IMAGE_CACHE_STORE).get(key);
-      request.onsuccess = () => resolve(request.result || null);
+      const tx = db.transaction(IMAGE_CACHE_STORE, 'readwrite');
+      const store = tx.objectStore(IMAGE_CACHE_STORE);
+      const request = store.get(key);
+      request.onsuccess = () => {
+        const value = request.result || null;
+        if (value) {
+          value.updatedAt = Date.now();
+          store.put(value);
+        }
+        resolve(value);
+      };
       request.onerror = () => resolve(null);
     } catch (_) { resolve(null); }
   });
@@ -743,7 +819,10 @@ async function imageCacheGet(key) {
 
 async function imageCachePut(value) {
   const db = await openImageCache();
-  if (!db) return;
+  if (!db || !value || !value.key) return;
+  value.sizeBytes = estimateCacheEntryBytes(value);
+  // An individual oversized thumbnail is still usable in the current session, but is not cached.
+  if (value.sizeBytes > IMAGE_CACHE_LIMIT_BYTES) return;
   await new Promise(resolve => {
     try {
       const tx = db.transaction(IMAGE_CACHE_STORE, 'readwrite');
@@ -751,30 +830,21 @@ async function imageCachePut(value) {
       tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
     } catch (_) { resolve(); }
   });
+  await pruneImageCache();
+  updateImageCacheStatus();
+}
 
-  // Keep the cache bounded; it is an optimization, never the only copy of user data.
-  try {
-    const count = await new Promise(resolve => {
-      const request = db.transaction(IMAGE_CACHE_STORE, 'readonly').objectStore(IMAGE_CACHE_STORE).count();
-      request.onsuccess = () => resolve(request.result || 0);
-      request.onerror = () => resolve(0);
-    });
-    if (count > 600) {
-      const entries = await new Promise(resolve => {
-        const request = db.transaction(IMAGE_CACHE_STORE, 'readonly').objectStore(IMAGE_CACHE_STORE).getAll();
-        request.onsuccess = () => resolve(request.result || []);
-        request.onerror = () => resolve([]);
-      });
-      entries.sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
-      const removeKeys = entries.slice(0, entries.length - 600).map(entry => entry.key);
-      await new Promise(resolve => {
-        const tx = db.transaction(IMAGE_CACHE_STORE, 'readwrite');
-        const store = tx.objectStore(IMAGE_CACHE_STORE);
-        removeKeys.forEach(key => store.delete(key));
-        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
-      });
-    }
-  } catch (_) { /* Cache pruning must never interrupt image processing. */ }
+async function clearLocalImageCache() {
+  const db = await openImageCache();
+  if (!db) return false;
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction(IMAGE_CACHE_STORE, 'readwrite');
+      tx.objectStore(IMAGE_CACHE_STORE).clear();
+      tx.oncomplete = () => { updateImageCacheStatus(); resolve(true); };
+      tx.onerror = tx.onabort = () => resolve(false);
+    } catch (_) { resolve(false); }
+  });
 }
 
 async function imageFingerprint(file) {
@@ -1072,43 +1142,43 @@ async function resetArchiveAndLoad() {
 }
 
 async function loadImageFile(file) {
-  const readerResult = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать файл'));
-    reader.readAsDataURL(file);
-  });
-
-  const img = new Image();
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = () => reject(new Error('Файл повреждён или не является изображением'));
-    img.src = readerResult;
-  });
-
   let phash;
   let thumb;
-  let width = img.naturalWidth;
-  let height = img.naturalHeight;
+  let width = 0;
+  let height = 0;
   const cacheKey = await imageFingerprint(file);
   const cached = await imageCacheGet(cacheKey);
 
   if (cached && cached.phash && cached.thumb) {
+    // Cache hit: no full-size image decode or base64 copy is needed.
     phash = cached.phash;
     thumb = cached.thumb;
-    width = cached.width || width;
-    height = cached.height || height;
+    width = cached.width || 0;
+    height = cached.height || 0;
   } else {
+    const objectUrl = URL.createObjectURL(file);
     try {
-      const processed = await processImageInWorker(file, { thumbSize: 150 });
-      phash = processed.phash;
-      thumb = await blobToDataUrl(processed.thumbBlob);
-      width = processed.width;
-      height = processed.height;
-    } catch (_) {
-      // Compatibility fallback for browsers without OffscreenCanvas/Worker.
-      phash = computeDHash(img);
-      thumb = makeThumb(img);
+      try {
+        const processed = await processImageInWorker(file, { thumbSize: 150 });
+        phash = processed.phash;
+        thumb = await blobToDataUrl(processed.thumbBlob);
+        width = processed.width;
+        height = processed.height;
+      } catch (_) {
+        // Compatibility fallback. The temporary object URL is released below.
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = () => reject(new Error('Файл повреждён или не является изображением'));
+          img.src = objectUrl;
+        });
+        width = img.naturalWidth;
+        height = img.naturalHeight;
+        phash = computeDHash(img);
+        thumb = makeThumb(img);
+      }
+    } finally {
+      URL.revokeObjectURL(objectUrl);
     }
     await imageCachePut({ key: cacheKey, phash, thumb, width, height, updatedAt: Date.now() });
   }
@@ -1118,8 +1188,6 @@ async function loadImageFile(file) {
     rowId: null,
     name: file.name || `image-${Date.now()}.png`,
     type: file.type || 'image/png',
-    img,
-    url: readerResult,
     width,
     height,
     phash,
@@ -1241,17 +1309,10 @@ async function addFiles(files) {
       item.duplicateInfo = dup;
       if (dup) await ensureDupThumb(dup);
 
-      if (dup) {
-        images = images.filter(x => {
-          if (dup.dbId && x.rowId === dup.dbId) return false;
-          if (x.phash && hammingDistance(x.phash, item.phash) <= 5) return false;
-          return true;
-        });
-      } else {
-        await saveImageHash(item);
-      }
-
-      if (item.rowId) images = images.filter(x => x.rowId !== item.rowId);
+      // Keep every existing gallery card visible. A duplicate is marked, not substituted
+      // for or removed from the archive/session list. Duplicate candidates are not inserted
+      // into Supabase, so the persistent image archive remains unchanged.
+      if (!dup) await saveImageHash(item);
       images.unshift(item);
     } catch (e) {
       console.warn('Не удалось загрузить файл', f.name, e);
@@ -1340,7 +1401,7 @@ function renderImages() {
     card.innerHTML = `
           <div class="img-stage">
             <span class="img-badge ${badgeClass}">${badgeText}</span>
-            <img src="${item.url}" alt="" loading="lazy" decoding="async" width="240" height="180">
+            <img src="${item.thumb || ''}" alt="" loading="lazy" decoding="async" width="240" height="180">
           </div>
           ${dupHtml}
           <div class="img-info">
@@ -1481,6 +1542,24 @@ refreshHashesBtn.addEventListener('click', async () => {
   await resetArchiveAndLoad();
   await recheckSessionDuplicates();
 });
+
+const clearImageCacheBtn = document.getElementById('clearImageCacheBtn');
+if (clearImageCacheBtn) {
+  clearImageCacheBtn.addEventListener('click', async () => {
+    const confirmed = confirm('Очистить только локальный кэш миниатюр и отпечатков? Изображения и записи в Supabase останутся нетронутыми.');
+    if (!confirmed) return;
+    const cleared = await clearLocalImageCache();
+    if (cleared) {
+      thumbCache.clear();
+      // Reload the currently visible archive from Supabase; no image records are deleted.
+      if (!imgShowTrash) await resetArchiveAndLoad();
+      await updateImageCacheStatus();
+      alert('Локальный кэш очищен. Изображения в базе не затронуты.');
+    } else {
+      alert('Не удалось очистить локальный кэш. Данные в базе не затронуты.');
+    }
+  });
+}
 
 // ================= НАСТРОЙКИ И СТАТИСТИКА =================
 const modal = document.getElementById('settingsModal');
@@ -3297,6 +3376,7 @@ async function handleImagesRealtime() {
     }
   }
 
+  await recheckSessionDuplicates();
   if (changed) renderImages(); else updateImgCount();
 }
 
@@ -3322,6 +3402,7 @@ async function init() {
   await loadDeletedImages();
   await resetArchiveAndLoad();
   updateImgCount();
+  await updateImageCacheStatus();
   setupRealtime();
 }
 
